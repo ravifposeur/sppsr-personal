@@ -768,3 +768,375 @@ async fn sitemap_xml_lists_static_and_published_entries_only() {
     assert!(xml.contains("<loc>https://superposer.space/entry/public-seo-entry</loc>"));
     assert!(!xml.contains("hidden-draft-entry"));
 }
+
+#[tokio::test]
+async fn optics_albums_and_post_auto_grouping() {
+    let (app, _dir) = make_test_app();
+    let cookie = login_cookie(&app).await;
+    let boundary = "----albumBoundary42";
+
+    // 1. Create custom album -> admin sees it empty, public hides empty albums
+    let create_album_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/albums")
+                .header(header::COOKIE, &cookie)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "title": "Jakarta Night Walk",
+                        "description": "Sodium vapor rolls"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(create_album_res.status(), StatusCode::CREATED);
+    let album_json = body_json(create_album_res).await;
+    let album_id = album_json["id"].as_str().unwrap().to_string();
+    assert_eq!(album_json["slug"], "jakarta-night-walk");
+    assert_eq!(album_json["media_count"], 0);
+
+    let public_empty_albums = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/albums").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(public_empty_albums.status(), StatusCode::OK);
+    assert_eq!(body_json(public_empty_albums).await.as_array().unwrap().len(), 0);
+
+    // 2. Upload PNG directly assigned to custom album via multipart album_id field
+    let png_a = synthetic_png(900, 600);
+    let mut album_body = Vec::new();
+    album_body.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"slot\"\r\n\r\noptics-gallery\r\n"
+        )
+        .as_bytes(),
+    );
+    album_body.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\nSENAYAN OVERPASS\r\n"
+        )
+        .as_bytes(),
+    );
+    album_body.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"album_id\"\r\n\r\n{album_id}\r\n"
+        )
+        .as_bytes(),
+    );
+    album_body.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"walk.png\"\r\nContent-Type: application/octet-stream\r\n\r\n"
+        )
+        .as_bytes(),
+    );
+    album_body.extend_from_slice(&png_a);
+    album_body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+
+    let upload_album_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/media")
+                .header(header::COOKIE, &cookie)
+                .header(
+                    header::CONTENT_TYPE,
+                    format!("multipart/form-data; boundary={boundary}"),
+                )
+                .body(Body::from(album_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(upload_album_res.status(), StatusCode::CREATED);
+    let uploaded_album_media = body_json(upload_album_res).await;
+    assert_eq!(uploaded_album_media["album_id"], album_id);
+    assert_eq!(uploaded_album_media["album_title"], "Jakarta Night Walk");
+
+    let public_albums = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/albums").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let public_albums_json = body_json(public_albums).await;
+    assert_eq!(public_albums_json.as_array().unwrap().len(), 1);
+    assert_eq!(public_albums_json[0]["media_count"], 1);
+    assert_eq!(public_albums_json[0]["cover_url"], uploaded_album_media["url"]);
+
+    // 3. Upload ungrouped photo -> reference in published entry -> auto-links entry_id
+    let pub_body = build_multipart_body(
+        boundary,
+        "article-figure",
+        "PUBLISHED FIGURE",
+        "pub.png",
+        &synthetic_png(640, 480),
+    );
+    let pub_media_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/media")
+                .header(header::COOKIE, &cookie)
+                .header(
+                    header::CONTENT_TYPE,
+                    format!("multipart/form-data; boundary={boundary}"),
+                )
+                .body(Body::from(pub_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pub_media_res.status(), StatusCode::CREATED);
+    let pub_media_json = body_json(pub_media_res).await;
+    let pub_media_url = pub_media_json["url"].as_str().unwrap().to_string();
+
+    let pub_entry_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/entries")
+                .header(header::COOKIE, &cookie)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "slug": "photo-log-one",
+                        "title": "Photo Log One",
+                        "bucket": "writing",
+                        "tag": "MISC",
+                        "summary": "Entry with embedded optic",
+                        "body_md": format!("![PUBLISHED FIGURE]({pub_media_url})"),
+                        "draft": 0
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pub_entry_res.status(), StatusCode::CREATED);
+
+    // 4. Upload photo for a draft post -> must be hidden from public /api/optics, visible on /api/admin/media
+    let draft_body = build_multipart_body(
+        boundary,
+        "article-figure",
+        "DRAFT FIGURE",
+        "draft.png",
+        &synthetic_png(640, 480),
+    );
+    let draft_media_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/media")
+                .header(header::COOKIE, &cookie)
+                .header(
+                    header::CONTENT_TYPE,
+                    format!("multipart/form-data; boundary={boundary}"),
+                )
+                .body(Body::from(draft_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(draft_media_res.status(), StatusCode::CREATED);
+    let draft_media_json = body_json(draft_media_res).await;
+    let draft_media_url = draft_media_json["url"].as_str().unwrap().to_string();
+    let draft_media_id = draft_media_json["id"].as_str().unwrap().to_string();
+
+    let draft_entry_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/entries")
+                .header(header::COOKIE, &cookie)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "slug": "secret-draft-roll",
+                        "title": "Secret Draft Roll",
+                        "bucket": "writing",
+                        "tag": "MISC",
+                        "summary": "Draft photo post",
+                        "body_md": format!("![DRAFT FIGURE]({draft_media_url})"),
+                        "draft": 1
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(draft_entry_res.status(), StatusCode::CREATED);
+
+    let public_optics_res = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/optics").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let public_optics = body_json(public_optics_res).await;
+    let public_arr = public_optics.as_array().unwrap();
+    assert_eq!(public_arr.len(), 2);
+    assert!(public_arr
+        .iter()
+        .any(|m| m["url"] == pub_media_url && m["entry_slug"] == "photo-log-one"));
+    assert!(!public_arr.iter().any(|m| m["id"] == draft_media_id));
+
+    let admin_media_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/admin/media")
+                .header(header::COOKIE, &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(admin_media_res.status(), StatusCode::OK);
+    assert_eq!(body_json(admin_media_res).await.as_array().unwrap().len(), 3);
+
+    // 5. Delete custom album -> ON DELETE SET NULL keeps photo alive as unfiled
+    let del_album_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/admin/albums/{album_id}"))
+                .header(header::COOKIE, &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(del_album_res.status(), StatusCode::OK);
+
+    let after_del_optics = app
+        .oneshot(Request::builder().uri("/api/optics").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let after_arr = body_json(after_del_optics).await;
+    let unfiled_item = after_arr
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["id"] == uploaded_album_media["id"])
+        .expect("photo remains after album delete");
+    assert!(unfiled_item["album_id"].is_null());
+}
+
+#[tokio::test]
+async fn custom_tags_and_legacy_check_migration() {
+    // Part A: verify Database::open safely migrates a legacy DB with CHECK (tag IN ...)
+    let legacy_dir = tempfile::tempdir().expect("legacy tempdir");
+    let legacy_db_path = legacy_dir.path().join("legacy.db");
+    {
+        let raw_conn = rusqlite::Connection::open(&legacy_db_path).expect("open legacy db");
+        raw_conn
+            .execute_batch(
+                "
+                PRAGMA foreign_keys = ON;
+                CREATE TABLE entries (
+                    id TEXT PRIMARY KEY,
+                    slug TEXT NOT NULL UNIQUE,
+                    title TEXT NOT NULL,
+                    bucket TEXT NOT NULL CHECK (bucket IN ('projects', 'writing')),
+                    tag TEXT NOT NULL CHECK (tag IN ('SYSTEMS', 'TOOL', 'TECH', 'ESSAY', 'MISC')),
+                    summary TEXT NOT NULL CHECK (length(summary) <= 120),
+                    body_md TEXT NOT NULL,
+                    cover_url TEXT,
+                    overhang_feature INTEGER NOT NULL DEFAULT 0 CHECK (overhang_feature IN (0, 1)),
+                    draft INTEGER NOT NULL DEFAULT 0 CHECK (draft IN (0, 1)),
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                INSERT INTO entries VALUES (
+                    'ent-legacy', 'legacy-item', 'Legacy Item', 'projects', 'SYSTEMS',
+                    'Legacy summary', 'Body', NULL, 0, 0, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+                );
+                ",
+            )
+            .expect("seed legacy schema");
+    }
+
+    let migrated_db = cms_api::db::Database::open(&legacy_db_path).expect("migrate legacy db");
+    let created_custom = migrated_db
+        .create_entry(&cms_api::db::EntryPayload {
+            slug: "portfolio-site".to_string(),
+            title: "Portfolio Site".to_string(),
+            bucket: "projects".to_string(),
+            tag: "website".to_string(),
+            summary: "Personal site built with Rust and TS".to_string(),
+            body_md: "Hello".to_string(),
+            cover_url: None,
+            overhang_feature: 0,
+            draft: 0,
+        })
+        .expect("insert custom WEBSITE tag after migration");
+    assert_eq!(created_custom.tag, "WEBSITE");
+    let listed = migrated_db.list_published_entries(Some("projects"), None).unwrap();
+    assert_eq!(listed.len(), 2);
+
+    // Part B: HTTP endpoints accept custom tags & filter by normalized uppercase tag
+    let (app, _dir) = make_test_app();
+    let cookie = login_cookie(&app).await;
+
+    for (slug, title, tag) in [
+        ("personal-web", "Personal Web", "website"),
+        ("distributed-cache", "Distributed Cache", "full-stack"),
+    ] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/admin/entries")
+                    .header(header::COOKIE, &cookie)
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({
+                            "slug": slug,
+                            "title": title,
+                            "bucket": "projects",
+                            "tag": tag,
+                            "summary": "Custom tag project",
+                            "body_md": "Details",
+                            "draft": 0
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::CREATED);
+        let body = body_json(res).await;
+        assert_eq!(body["tag"], tag.to_ascii_uppercase());
+    }
+
+    let filter_res = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/entries?tag=WEBSITE")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(filter_res.status(), StatusCode::OK);
+    let filtered = body_json(filter_res).await;
+    let arr = filtered.as_array().unwrap();
+    assert_eq!(arr.len(), 1);
+    assert_eq!(arr[0]["slug"], "personal-web");
+    assert_eq!(arr[0]["tag"], "WEBSITE");
+}

@@ -59,6 +59,26 @@ pub struct UpdateItem {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AlbumItem {
+    pub id: String,
+    pub slug: String,
+    pub title: String,
+    pub description: String,
+    pub created_at: String,
+    pub media_count: i64,
+    pub cover_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct AlbumPayload {
+    #[serde(default)]
+    pub slug: Option<String>,
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MediaItem {
     pub id: String,
     pub filename: String,
@@ -69,6 +89,12 @@ pub struct MediaItem {
     pub size_bytes: i64,
     pub caption: String,
     pub hover_text: String,
+    pub album_id: Option<String>,
+    pub album_slug: Option<String>,
+    pub album_title: Option<String>,
+    pub entry_id: Option<String>,
+    pub entry_slug: Option<String>,
+    pub entry_title: Option<String>,
     pub created_at: String,
 }
 
@@ -78,6 +104,10 @@ pub struct MediaUpdatePayload {
     pub caption: String,
     #[serde(default)]
     pub hover_text: String,
+    #[serde(default)]
+    pub album_id: Option<String>,
+    #[serde(default)]
+    pub entry_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -127,7 +157,7 @@ impl Database {
             }
         }
 
-        let conn = Connection::open(path)?;
+        let mut conn = Connection::open(path)?;
         conn.execute_batch(
             "
             PRAGMA journal_mode = WAL;
@@ -138,18 +168,57 @@ impl Database {
         )?;
         conn.execute_batch(MIGRATION_0001)?;
 
-        // Idempotent column migration for existing databases created prior to hover_text
-        let has_hover_text: bool = {
+        // Idempotent schema migrations for existing production databases
+        conn.execute_batch(
+            "
+            CREATE TABLE IF NOT EXISTS albums (
+                id TEXT PRIMARY KEY,
+                slug TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+            ",
+        )?;
+
+        let (has_hover_text, has_album_id, has_entry_id) = {
             let mut stmt = conn.prepare("PRAGMA table_info(media)")?;
-            let cols = stmt.query_map([], |row| row.get::<_, String>(1))?;
-            let found = cols.filter_map(Result::ok).any(|name| name == "hover_text");
-            found
+            let cols: Vec<String> = stmt
+                .query_map([], |row| row.get::<_, String>(1))?
+                .filter_map(Result::ok)
+                .collect();
+            (
+                cols.iter().any(|name| name == "hover_text"),
+                cols.iter().any(|name| name == "album_id"),
+                cols.iter().any(|name| name == "entry_id"),
+            )
         };
         if !has_hover_text {
             conn.execute_batch(
                 "ALTER TABLE media ADD COLUMN hover_text TEXT NOT NULL DEFAULT '';",
             )?;
         }
+        if !has_album_id {
+            conn.execute_batch(
+                "ALTER TABLE media ADD COLUMN album_id TEXT REFERENCES albums(id) ON DELETE SET NULL;",
+            )?;
+        }
+        if !has_entry_id {
+            conn.execute_batch(
+                "ALTER TABLE media ADD COLUMN entry_id TEXT REFERENCES entries(id) ON DELETE SET NULL;",
+            )?;
+        }
+
+        conn.execute_batch(
+            "
+            CREATE INDEX IF NOT EXISTS idx_media_album ON media (album_id, created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_media_entry ON media (entry_id, created_at DESC);
+            ",
+        )?;
+
+        migrate_legacy_entries_tag_check(&mut conn)?;
+
+        backfill_entry_media_links(&conn)?;
 
         Ok(Self {
             conn: Mutex::new(conn),
@@ -326,7 +395,7 @@ impl Database {
     }
 
     pub fn create_entry(&self, payload: &EntryPayload) -> Result<EntryDetail, DbError> {
-        validate_entry_payload(payload)?;
+        let tag = validate_entry_payload(payload)?;
 
         let mut conn = self
             .conn
@@ -350,7 +419,7 @@ impl Database {
                 payload.slug,
                 payload.title.trim(),
                 payload.bucket,
-                payload.tag,
+                tag,
                 payload.summary.trim(),
                 payload.body_md,
                 payload.cover_url,
@@ -374,6 +443,12 @@ impl Database {
                 now
             ],
         )?;
+        link_referenced_media_to_entry(
+            &tx,
+            &entry_id,
+            &payload.body_md,
+            payload.cover_url.as_deref(),
+        )?;
         tx.commit()?;
 
         let detail = conn.query_row(
@@ -394,7 +469,7 @@ impl Database {
         id: &str,
         payload: &EntryPayload,
     ) -> Result<Option<EntryDetail>, DbError> {
-        validate_entry_payload(payload)?;
+        let tag = validate_entry_payload(payload)?;
 
         let mut conn = self
             .conn
@@ -427,7 +502,7 @@ impl Database {
                 payload.slug,
                 payload.title.trim(),
                 payload.bucket,
-                payload.tag,
+                tag,
                 payload.summary.trim(),
                 payload.body_md,
                 payload.cover_url,
@@ -454,6 +529,12 @@ impl Database {
                 payload.body_md,
                 now
             ],
+        )?;
+        link_referenced_media_to_entry(
+            &tx,
+            id,
+            &payload.body_md,
+            payload.cover_url.as_deref(),
         )?;
         tx.commit()?;
 
@@ -488,6 +569,8 @@ impl Database {
         size_bytes: usize,
         caption: &str,
         hover_text: &str,
+        album_id: Option<&str>,
+        entry_id: Option<&str>,
     ) -> Result<MediaItem, DbError> {
         let conn = self
             .conn
@@ -498,11 +581,12 @@ impl Database {
         let now = now_iso();
         let trimmed_caption = caption.trim();
         let trimmed_hover = hover_text.trim();
+        let (clean_album, clean_entry) = normalize_group_ids(album_id, entry_id);
 
         conn.execute(
             "
-            INSERT INTO media (id, filename, slot, width, height, size_bytes, caption, hover_text, created_at)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+            INSERT INTO media (id, filename, slot, width, height, size_bytes, caption, hover_text, album_id, entry_id, created_at)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
             ",
             params![
                 id,
@@ -513,22 +597,14 @@ impl Database {
                 size_bytes as i64,
                 trimmed_caption,
                 trimmed_hover,
+                clean_album,
+                clean_entry,
                 now
             ],
         )?;
 
-        Ok(MediaItem {
-            id,
-            filename: filename.to_string(),
-            url: format!("/uploads/{filename}"),
-            slot: slot.to_string(),
-            width: width as i64,
-            height: height as i64,
-            size_bytes: size_bytes as i64,
-            caption: trimmed_caption.to_string(),
-            hover_text: trimmed_hover.to_string(),
-            created_at: now,
-        })
+        fetch_media_by_id(&conn, &id)?
+            .ok_or_else(|| DbError::Internal("inserted media disappeared".to_string()))
     }
 
     pub fn update_media(
@@ -550,50 +626,82 @@ impl Database {
 
         let trimmed_caption = payload.caption.trim();
         let trimmed_hover = payload.hover_text.trim();
+        let (clean_album, clean_entry) =
+            normalize_group_ids(payload.album_id.as_deref(), payload.entry_id.as_deref());
 
         let affected = conn.execute(
             "
             UPDATE media
             SET slot = ?2,
                 caption = ?3,
-                hover_text = ?4
+                hover_text = ?4,
+                album_id = ?5,
+                entry_id = ?6
             WHERE id = ?1
             ",
-            params![id, payload.slot, trimmed_caption, trimmed_hover],
+            params![
+                id,
+                payload.slot,
+                trimmed_caption,
+                trimmed_hover,
+                clean_album,
+                clean_entry
+            ],
         )?;
 
         if affected == 0 {
             return Ok(None);
         }
 
-        let item = conn.query_row(
-            "
-            SELECT id, filename, slot, width, height, size_bytes, caption, hover_text, created_at
-            FROM media
-            WHERE id = ?1
-            ",
-            params![id],
-            |row| {
-                let filename: String = row.get(1)?;
-                Ok(MediaItem {
-                    id: row.get(0)?,
-                    url: format!("/uploads/{filename}"),
-                    filename,
-                    slot: row.get(2)?,
-                    width: row.get(3)?,
-                    height: row.get(4)?,
-                    size_bytes: row.get(5)?,
-                    caption: row.get(6)?,
-                    hover_text: row.get(7)?,
-                    created_at: row.get(8)?,
-                })
-            },
-        )?;
-
-        Ok(Some(item))
+        Ok(fetch_media_by_id(&conn, id)?)
     }
 
-    pub fn list_media(&self) -> Result<Vec<MediaItem>, DbError> {
+    pub fn list_media(&self, public_only: bool) -> Result<Vec<MediaItem>, DbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+
+        let sql = if public_only {
+            "
+            SELECT
+                m.id, m.filename, m.slot, m.width, m.height, m.size_bytes,
+                m.caption, m.hover_text,
+                m.album_id, a.slug, a.title,
+                m.entry_id, e.slug, e.title,
+                m.created_at
+            FROM media m
+            LEFT JOIN albums a ON a.id = m.album_id
+            LEFT JOIN entries e ON e.id = m.entry_id
+            WHERE (m.entry_id IS NULL OR e.draft = 0)
+            ORDER BY m.created_at DESC, m.rowid DESC
+            "
+        } else {
+            "
+            SELECT
+                m.id, m.filename, m.slot, m.width, m.height, m.size_bytes,
+                m.caption, m.hover_text,
+                m.album_id, a.slug, a.title,
+                m.entry_id, e.slug, e.title,
+                m.created_at
+            FROM media m
+            LEFT JOIN albums a ON a.id = m.album_id
+            LEFT JOIN entries e ON e.id = m.entry_id
+            ORDER BY m.created_at DESC, m.rowid DESC
+            "
+        };
+
+        let mut stmt = conn.prepare(sql)?;
+        let rows = stmt.query_map([], row_to_media_item)?;
+
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    pub fn list_albums(&self, public_only: bool) -> Result<Vec<AlbumItem>, DbError> {
         let conn = self
             .conn
             .lock()
@@ -601,33 +709,93 @@ impl Database {
 
         let mut stmt = conn.prepare(
             "
-            SELECT id, filename, slot, width, height, size_bytes, caption, hover_text, created_at
-            FROM media
-            ORDER BY created_at DESC, rowid DESC
+            SELECT
+                a.id, a.slug, a.title, a.description, a.created_at,
+                COUNT(m.id) AS media_count,
+                (
+                    SELECT m2.filename
+                    FROM media m2
+                    WHERE m2.album_id = a.id
+                    ORDER BY m2.created_at DESC, m2.rowid DESC
+                    LIMIT 1
+                ) AS cover_filename
+            FROM albums a
+            LEFT JOIN media m ON m.album_id = a.id
+            GROUP BY a.id
+            HAVING (?1 = 0 OR COUNT(m.id) > 0)
+            ORDER BY a.created_at DESC, a.rowid DESC
             ",
         )?;
 
-        let rows = stmt.query_map([], |row| {
-            let filename: String = row.get(1)?;
-            Ok(MediaItem {
-                id: row.get(0)?,
-                url: format!("/uploads/{filename}"),
-                filename,
-                slot: row.get(2)?,
-                width: row.get(3)?,
-                height: row.get(4)?,
-                size_bytes: row.get(5)?,
-                caption: row.get(6)?,
-                hover_text: row.get(7)?,
-                created_at: row.get(8)?,
-            })
-        })?;
-
+        let flag: i64 = if public_only { 1 } else { 0 };
+        let rows = stmt.query_map(params![flag], row_to_album_item)?;
         let mut out = Vec::new();
         for row in rows {
             out.push(row?);
         }
         Ok(out)
+    }
+
+    pub fn create_album(&self, payload: &AlbumPayload) -> Result<AlbumItem, DbError> {
+        let (title, slug, description) = normalize_and_validate_album(payload)?;
+
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+
+        let id = Uuid::new_v4().to_string();
+        let now = now_iso();
+
+        conn.execute(
+            "
+            INSERT INTO albums (id, slug, title, description, created_at)
+            VALUES (?1, ?2, ?3, ?4, ?5)
+            ",
+            params![id, slug, title, description, now],
+        )?;
+
+        fetch_album_by_id(&conn, &id)?
+            .ok_or_else(|| DbError::Internal("inserted album disappeared".to_string()))
+    }
+
+    pub fn update_album(
+        &self,
+        id: &str,
+        payload: &AlbumPayload,
+    ) -> Result<Option<AlbumItem>, DbError> {
+        let (title, slug, description) = normalize_and_validate_album(payload)?;
+
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+
+        let affected = conn.execute(
+            "
+            UPDATE albums
+            SET slug = ?2,
+                title = ?3,
+                description = ?4
+            WHERE id = ?1
+            ",
+            params![id, slug, title, description],
+        )?;
+
+        if affected == 0 {
+            return Ok(None);
+        }
+
+        Ok(fetch_album_by_id(&conn, id)?)
+    }
+
+    pub fn delete_album(&self, id: &str) -> Result<bool, DbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+        let affected = conn.execute("DELETE FROM albums WHERE id = ?1", params![id])?;
+        Ok(affected > 0)
     }
 
     pub fn delete_media(&self, id: &str) -> Result<Option<String>, DbError> {
@@ -719,7 +887,7 @@ fn row_to_detail_without_revisions(
     })
 }
 
-fn validate_entry_payload(payload: &EntryPayload) -> Result<(), DbError> {
+fn validate_entry_payload(payload: &EntryPayload) -> Result<String, DbError> {
     if payload.slug.is_empty()
         || payload.slug.len() > 100
         || payload.slug.starts_with('-')
@@ -741,18 +909,305 @@ fn validate_entry_payload(payload: &EntryPayload) -> Result<(), DbError> {
             "bucket must be 'projects' or 'writing'".to_string(),
         ));
     }
-    if !matches!(
-        payload.tag.as_str(),
-        "SYSTEMS" | "TOOL" | "TECH" | "ESSAY" | "MISC"
-    ) {
-        return Err(DbError::Validation(
-            "tag must be SYSTEMS, TOOL, TECH, ESSAY, or MISC".to_string(),
-        ));
-    }
+    let tag = normalize_tag(&payload.tag)?;
     if payload.summary.trim().chars().count() > 120 {
         return Err(DbError::Validation(
             "summary must be <= 120 characters".to_string(),
         ));
+    }
+    Ok(tag)
+}
+
+fn normalize_tag(raw: &str) -> Result<String, DbError> {
+    let trimmed = raw.trim().to_ascii_uppercase();
+    let len = trimmed.chars().count();
+    if len == 0 || len > 24 {
+        return Err(DbError::Validation(
+            "tag must be 1..24 characters".to_string(),
+        ));
+    }
+    if !trimmed.bytes().all(|b| {
+        b.is_ascii_uppercase()
+            || b.is_ascii_digit()
+            || matches!(b, b'-' | b'_' | b' ' | b'/' | b'.' | b'+')
+    }) {
+        return Err(DbError::Validation(
+            "tag contains unsupported characters".to_string(),
+        ));
+    }
+    Ok(trimmed)
+}
+
+fn migrate_legacy_entries_tag_check(conn: &mut Connection) -> Result<(), rusqlite::Error> {
+    let entries_sql: String = conn.query_row(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'entries'",
+        [],
+        |row| row.get(0),
+    )?;
+    if !entries_sql.contains("CHECK (tag IN") {
+        return Ok(());
+    }
+
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
+    let tx = conn.transaction()?;
+    tx.execute_batch(
+        "
+        CREATE TABLE entries_new (
+            id TEXT PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            bucket TEXT NOT NULL CHECK (bucket IN ('projects', 'writing')),
+            tag TEXT NOT NULL CHECK (length(tag) BETWEEN 1 AND 24),
+            summary TEXT NOT NULL CHECK (length(summary) <= 120),
+            body_md TEXT NOT NULL,
+            cover_url TEXT,
+            overhang_feature INTEGER NOT NULL DEFAULT 0 CHECK (overhang_feature IN (0, 1)),
+            draft INTEGER NOT NULL DEFAULT 0 CHECK (draft IN (0, 1)),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        INSERT INTO entries_new (id, slug, title, bucket, tag, summary, body_md, cover_url, overhang_feature, draft, created_at, updated_at)
+        SELECT id, slug, title, bucket, tag, summary, body_md, cover_url, overhang_feature, draft, created_at, updated_at
+        FROM entries;
+        DROP TABLE entries;
+        ALTER TABLE entries_new RENAME TO entries;
+        CREATE INDEX IF NOT EXISTS idx_entries_pub ON entries (draft, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_entries_bucket_tag ON entries (bucket, tag);
+        ",
+    )?;
+    tx.commit()?;
+    conn.execute_batch("PRAGMA foreign_keys = ON;")?;
+    Ok(())
+}
+
+fn clean_opt_id(val: Option<&str>) -> Option<String> {
+    val.map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+fn normalize_group_ids(
+    album_id: Option<&str>,
+    entry_id: Option<&str>,
+) -> (Option<String>, Option<String>) {
+    let album = clean_opt_id(album_id);
+    if album.is_some() {
+        (album, None)
+    } else {
+        (None, clean_opt_id(entry_id))
+    }
+}
+
+fn row_to_media_item(row: &rusqlite::Row<'_>) -> Result<MediaItem, rusqlite::Error> {
+    let filename: String = row.get(1)?;
+    Ok(MediaItem {
+        id: row.get(0)?,
+        url: format!("/uploads/{filename}"),
+        filename,
+        slot: row.get(2)?,
+        width: row.get(3)?,
+        height: row.get(4)?,
+        size_bytes: row.get(5)?,
+        caption: row.get(6)?,
+        hover_text: row.get(7)?,
+        album_id: row.get(8)?,
+        album_slug: row.get(9)?,
+        album_title: row.get(10)?,
+        entry_id: row.get(11)?,
+        entry_slug: row.get(12)?,
+        entry_title: row.get(13)?,
+        created_at: row.get(14)?,
+    })
+}
+
+fn fetch_media_by_id(
+    conn: &Connection,
+    id: &str,
+) -> Result<Option<MediaItem>, rusqlite::Error> {
+    conn.query_row(
+        "
+        SELECT
+            m.id, m.filename, m.slot, m.width, m.height, m.size_bytes,
+            m.caption, m.hover_text,
+            m.album_id, a.slug, a.title,
+            m.entry_id, e.slug, e.title,
+            m.created_at
+        FROM media m
+        LEFT JOIN albums a ON a.id = m.album_id
+        LEFT JOIN entries e ON e.id = m.entry_id
+        WHERE m.id = ?1
+        ",
+        params![id],
+        row_to_media_item,
+    )
+    .optional()
+}
+
+fn row_to_album_item(row: &rusqlite::Row<'_>) -> Result<AlbumItem, rusqlite::Error> {
+    let cover_filename: Option<String> = row.get(6)?;
+    Ok(AlbumItem {
+        id: row.get(0)?,
+        slug: row.get(1)?,
+        title: row.get(2)?,
+        description: row.get(3)?,
+        created_at: row.get(4)?,
+        media_count: row.get(5)?,
+        cover_url: cover_filename.map(|f| format!("/uploads/{f}")),
+    })
+}
+
+fn fetch_album_by_id(
+    conn: &Connection,
+    id: &str,
+) -> Result<Option<AlbumItem>, rusqlite::Error> {
+    conn.query_row(
+        "
+        SELECT
+            a.id, a.slug, a.title, a.description, a.created_at,
+            COUNT(m.id) AS media_count,
+            (
+                SELECT m2.filename
+                FROM media m2
+                WHERE m2.album_id = a.id
+                ORDER BY m2.created_at DESC, m2.rowid DESC
+                LIMIT 1
+            ) AS cover_filename
+        FROM albums a
+        LEFT JOIN media m ON m.album_id = a.id
+        WHERE a.id = ?1
+        GROUP BY a.id
+        ",
+        params![id],
+        row_to_album_item,
+    )
+    .optional()
+}
+
+fn slugify_album_title(title: &str) -> String {
+    let mut slug = String::new();
+    let mut prev_dash = false;
+    for ch in title.trim().chars() {
+        let lower = ch.to_ascii_lowercase();
+        if lower.is_ascii_alphanumeric() {
+            slug.push(lower);
+            prev_dash = false;
+        } else if !prev_dash && !slug.is_empty() {
+            slug.push('-');
+            prev_dash = true;
+        }
+    }
+    while slug.ends_with('-') {
+        slug.pop();
+    }
+    if slug.len() > 80 {
+        slug.truncate(80);
+        while slug.ends_with('-') {
+            slug.pop();
+        }
+    }
+    slug
+}
+
+fn normalize_and_validate_album(
+    payload: &AlbumPayload,
+) -> Result<(String, String, String), DbError> {
+    let title = payload.title.trim().to_string();
+    if title.is_empty() || title.chars().count() > 80 {
+        return Err(DbError::Validation(
+            "album title must be 1..80 characters".to_string(),
+        ));
+    }
+
+    let description = payload.description.trim().to_string();
+    if description.chars().count() > 240 {
+        return Err(DbError::Validation(
+            "album description must be <= 240 characters".to_string(),
+        ));
+    }
+
+    let slug = match payload.slug.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(custom) => custom.to_string(),
+        None => slugify_album_title(&title),
+    };
+
+    if slug.is_empty()
+        || slug.len() > 80
+        || slug.starts_with('-')
+        || slug.ends_with('-')
+        || !slug
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return Err(DbError::Validation(
+            "album slug must be lowercase alphanumeric with hyphens".to_string(),
+        ));
+    }
+
+    Ok((title, slug, description))
+}
+
+fn extract_upload_filenames(body_md: &str, cover_url: Option<&str>) -> Vec<String> {
+    let mut filenames = Vec::new();
+    for source in [Some(body_md), cover_url].into_iter().flatten() {
+        let mut rest = source;
+        while let Some(pos) = rest.find("/uploads/") {
+            let after = &rest[pos + "/uploads/".len()..];
+            let token: String = after
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_' || *c == '.')
+                .collect();
+            if token.ends_with(".webp")
+                && !token.contains("..")
+                && !filenames.iter().any(|existing| existing == &token)
+            {
+                filenames.push(token);
+            }
+            rest = after;
+        }
+    }
+    filenames
+}
+
+fn link_referenced_media_to_entry(
+    conn: &Connection,
+    entry_id: &str,
+    body_md: &str,
+    cover_url: Option<&str>,
+) -> Result<(), rusqlite::Error> {
+    for filename in extract_upload_filenames(body_md, cover_url) {
+        conn.execute(
+            "
+            UPDATE media
+            SET entry_id = ?1
+            WHERE filename = ?2
+              AND entry_id IS NULL
+              AND album_id IS NULL
+            ",
+            params![entry_id, filename],
+        )?;
+    }
+    Ok(())
+}
+
+fn backfill_entry_media_links(conn: &Connection) -> Result<(), rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, body_md, cover_url FROM entries ORDER BY created_at ASC, rowid ASC",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, Option<String>>(2)?,
+        ))
+    })?;
+    let mut items = Vec::new();
+    for row in rows {
+        items.push(row?);
+    }
+    drop(stmt);
+
+    for (entry_id, body_md, cover_url) in items {
+        link_referenced_media_to_entry(conn, &entry_id, &body_md, cover_url.as_deref())?;
     }
     Ok(())
 }

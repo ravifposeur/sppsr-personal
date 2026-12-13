@@ -26,7 +26,7 @@ use crate::auth::{
     build_session_cookie, clear_session_cookie, extract_session_token, sign_session,
     verify_password, verify_session, LoginRateLimiter, SESSION_TTL_SECS,
 };
-use crate::db::{Database, DbError, EntryPayload, MediaUpdatePayload};
+use crate::db::{AlbumPayload, Database, DbError, EntryPayload, MediaUpdatePayload};
 use crate::media::{
     is_safe_webp_filename, process_and_store_webp, MediaError, MediaSlot, MAX_RAW_UPLOAD_BYTES,
 };
@@ -87,6 +87,7 @@ pub fn build_app(config: AppConfig) -> Result<(Router, SharedState), String> {
         .route("/api/entries/{slug}", get(get_entry_by_slug))
         .route("/api/updates", get(list_updates))
         .route("/api/optics", get(list_optics))
+        .route("/api/albums", get(list_albums))
         .route("/uploads/{filename}", get(serve_upload))
         .route("/api/auth/login", post(login))
         .route("/api/auth/logout", post(logout))
@@ -103,11 +104,21 @@ pub fn build_app(config: AppConfig) -> Result<(Router, SharedState), String> {
         )
         .route(
             "/api/admin/media",
-            post(admin_upload_media).layer(DefaultBodyLimit::max(MAX_RAW_UPLOAD_BYTES + 1024 * 1024)),
+            get(admin_list_media)
+                .post(admin_upload_media)
+                .layer(DefaultBodyLimit::max(MAX_RAW_UPLOAD_BYTES + 1024 * 1024)),
         )
         .route(
             "/api/admin/media/{id}",
             axum::routing::put(admin_update_media).delete(admin_delete_media),
+        )
+        .route(
+            "/api/admin/albums",
+            get(admin_list_albums).post(admin_create_album),
+        )
+        .route(
+            "/api/admin/albums/{id}",
+            axum::routing::put(admin_update_album).delete(admin_delete_album),
         )
         .layer(middleware::from_fn(security_headers))
         .layer(cors)
@@ -418,7 +429,12 @@ async fn list_updates(
 }
 
 async fn list_optics(State(state): State<SharedState>) -> Result<Response, ApiError> {
-    let items = state.db.list_media()?;
+    let items = state.db.list_media(true)?;
+    Ok((StatusCode::OK, Json(items)).into_response())
+}
+
+async fn list_albums(State(state): State<SharedState>) -> Result<Response, ApiError> {
+    let items = state.db.list_albums(true)?;
     Ok((StatusCode::OK, Json(items)).into_response())
 }
 
@@ -556,6 +572,14 @@ async fn admin_delete_entry(
     }
 }
 
+async fn admin_list_media(
+    _auth: AdminAuth,
+    State(state): State<SharedState>,
+) -> Result<Response, ApiError> {
+    let items = state.db.list_media(false)?;
+    Ok((StatusCode::OK, Json(items)).into_response())
+}
+
 async fn admin_upload_media(
     _auth: AdminAuth,
     State(state): State<SharedState>,
@@ -565,6 +589,8 @@ async fn admin_upload_media(
     let mut slot_raw: Option<String> = None;
     let mut caption = String::new();
     let mut hover_text = String::new();
+    let mut album_id: Option<String> = None;
+    let mut entry_id: Option<String> = None;
     let mut file_bytes: Option<Vec<u8>> = None;
 
     while let Some(field) = multipart
@@ -593,6 +619,22 @@ async fn admin_upload_media(
                     .text()
                     .await
                     .map_err(|e| ApiError::new(StatusCode::BAD_REQUEST, e.to_string()))?;
+            }
+            "album_id" => {
+                album_id = Some(
+                    field
+                        .text()
+                        .await
+                        .map_err(|e| ApiError::new(StatusCode::BAD_REQUEST, e.to_string()))?,
+                );
+            }
+            "entry_id" => {
+                entry_id = Some(
+                    field
+                        .text()
+                        .await
+                        .map_err(|e| ApiError::new(StatusCode::BAD_REQUEST, e.to_string()))?,
+                );
             }
             "file" => {
                 let bytes = field.bytes().await.map_err(|e| {
@@ -629,6 +671,8 @@ async fn admin_upload_media(
         stored.size_bytes,
         &caption,
         &hover_text,
+        album_id.as_deref(),
+        entry_id.as_deref(),
     )?;
 
     Ok((StatusCode::CREATED, Json(saved)).into_response())
@@ -658,5 +702,46 @@ async fn admin_delete_media(
             Ok((StatusCode::OK, Json(json!({ "deleted": true }))).into_response())
         }
         None => Err(ApiError::new(StatusCode::NOT_FOUND, "media item not found")),
+    }
+}
+
+async fn admin_list_albums(
+    _auth: AdminAuth,
+    State(state): State<SharedState>,
+) -> Result<Response, ApiError> {
+    let items = state.db.list_albums(false)?;
+    Ok((StatusCode::OK, Json(items)).into_response())
+}
+
+async fn admin_create_album(
+    _auth: AdminAuth,
+    State(state): State<SharedState>,
+    Json(payload): Json<AlbumPayload>,
+) -> Result<Response, ApiError> {
+    let created = state.db.create_album(&payload)?;
+    Ok((StatusCode::CREATED, Json(created)).into_response())
+}
+
+async fn admin_update_album(
+    _auth: AdminAuth,
+    State(state): State<SharedState>,
+    AxumPath(id): AxumPath<String>,
+    Json(payload): Json<AlbumPayload>,
+) -> Result<Response, ApiError> {
+    match state.db.update_album(&id, &payload)? {
+        Some(updated) => Ok((StatusCode::OK, Json(updated)).into_response()),
+        None => Err(ApiError::new(StatusCode::NOT_FOUND, "album not found")),
+    }
+}
+
+async fn admin_delete_album(
+    _auth: AdminAuth,
+    State(state): State<SharedState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Response, ApiError> {
+    if state.db.delete_album(&id)? {
+        Ok((StatusCode::OK, Json(json!({ "deleted": true }))).into_response())
+    } else {
+        Err(ApiError::new(StatusCode::NOT_FOUND, "album not found"))
     }
 }

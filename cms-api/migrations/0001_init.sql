@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS entries (
     slug TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     bucket TEXT NOT NULL CHECK (bucket IN ('projects', 'writing')),
-    tag TEXT NOT NULL CHECK (tag IN ('SYSTEMS', 'TOOL', 'TECH', 'ESSAY', 'MISC')),
+    tag TEXT NOT NULL CHECK (length(tag) BETWEEN 1 AND 24),
     summary TEXT NOT NULL CHECK (length(summary) <= 120),
     body_md TEXT NOT NULL,
     cover_url TEXT,
@@ -22,6 +22,14 @@ CREATE TABLE IF NOT EXISTS revisions (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS albums (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS media (
     id TEXT PRIMARY KEY,
     filename TEXT NOT NULL UNIQUE,
@@ -31,6 +39,8 @@ CREATE TABLE IF NOT EXISTS media (
     size_bytes INTEGER NOT NULL,
     caption TEXT NOT NULL DEFAULT '',
     hover_text TEXT NOT NULL DEFAULT '',
+    album_id TEXT REFERENCES albums(id) ON DELETE SET NULL,
+    entry_id TEXT REFERENCES entries(id) ON DELETE SET NULL,
     created_at TEXT NOT NULL
 );
 
@@ -38,3 +48,5 @@ CREATE INDEX IF NOT EXISTS idx_entries_pub ON entries (draft, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_entries_bucket_tag ON entries (bucket, tag);
 CREATE INDEX IF NOT EXISTS idx_revisions_entry ON revisions (entry_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_media_slot ON media (slot, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_media_album ON media (album_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_media_entry ON media (entry_id, created_at DESC);

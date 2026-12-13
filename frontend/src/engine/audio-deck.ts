@@ -7,6 +7,7 @@ export interface AudioTrack {
 }
 
 export const AUDIO_TRACKS: readonly AudioTrack[] = [
+  { url: '/audio/04-midnight-8bit-lofi.mp3', title: 'MIDNIGHT 8BIT LOFI' },
   { url: '/audio/01-night-bus.mp3', title: 'NIGHT BUS 2001' },
   { url: '/audio/02-wal-pulse.mp3', title: 'WAL PULSE 120' },
   { url: '/audio/03-rain-grid.mp3', title: 'RAIN GRID DUB' },
@@ -167,6 +168,12 @@ export function createAudioDeck(
         emit();
       }
       return;
+    }
+
+    if (audioCtx.state === 'suspended') {
+      await audioCtx.resume().catch(() => {
+        // Ignore resume errors outside active user gesture
+      });
     }
 
     const buffer = await loadTrackBuffer(audioCtx, state.trackIndex);

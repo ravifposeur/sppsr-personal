@@ -1,6 +1,8 @@
 import {
+  DEFAULT_ENTRY_TAGS,
   SEED_ENTRIES,
   SEED_OPTICS,
+  type AlbumItem,
   type Entry,
   type EntryBucket,
   type EntryTag,
@@ -9,7 +11,10 @@ import {
   type UpdateItem,
 } from './seed-data';
 
+export { DEFAULT_ENTRY_TAGS };
+
 export type {
+  AlbumItem,
   Entry,
   EntryBucket,
   EntryTag,
@@ -99,7 +104,7 @@ function normalizeEntry(raw: Partial<Entry> & Record<string, unknown>): Entry {
     slug: String(raw.slug ?? ''),
     title: String(raw.title ?? ''),
     bucket: raw.bucket === 'projects' ? 'projects' : 'writing',
-    tag: (raw.tag as EntryTag) ?? 'TECH',
+    tag: String(raw.tag ?? 'TECH').trim().toUpperCase() || 'TECH',
     summary: String(raw.summary ?? ''),
     body_md: String(raw.body_md ?? ''),
     cover_url:
@@ -142,7 +147,28 @@ function normalizeOptic(raw: Record<string, unknown>): OpticItem {
       (typeof raw.location === 'string' && raw.location.length > 0
         ? raw.location
         : `${width}×${height} WEBP${sizeKb ? ` ▪ ${sizeKb}KB` : ''}`),
+    album_id: typeof raw.album_id === 'string' ? raw.album_id : null,
+    album_slug: typeof raw.album_slug === 'string' ? raw.album_slug : null,
+    album_title: typeof raw.album_title === 'string' ? raw.album_title : null,
+    entry_id: typeof raw.entry_id === 'string' ? raw.entry_id : null,
+    entry_slug: typeof raw.entry_slug === 'string' ? raw.entry_slug : null,
+    entry_title: typeof raw.entry_title === 'string' ? raw.entry_title : null,
     created_at: String(raw.created_at ?? ''),
+  };
+}
+
+function normalizeAlbum(raw: Record<string, unknown>): AlbumItem {
+  return {
+    id: String(raw.id ?? ''),
+    slug: String(raw.slug ?? ''),
+    title: String(raw.title ?? ''),
+    description: String(raw.description ?? ''),
+    created_at: String(raw.created_at ?? ''),
+    media_count: Number(raw.media_count ?? 0),
+    cover_url:
+      typeof raw.cover_url === 'string' && raw.cover_url.length > 0
+        ? raw.cover_url
+        : null,
   };
 }
 
@@ -310,6 +336,23 @@ export async function fetchOptics(): Promise<OpticItem[]> {
   }
 }
 
+export async function fetchAlbums(): Promise<AlbumItem[]> {
+  try {
+    const { status, data } = await fetchJson<Array<Record<string, unknown>>>(
+      '/api/albums',
+      { cache: 'no-store' },
+    );
+    if (status === 200 && Array.isArray(data)) {
+      markLive();
+      return data.map(normalizeAlbum);
+    }
+    throw new Error(`HTTP ${status}`);
+  } catch {
+    markOffline();
+    return [];
+  }
+}
+
 // ============================================================================
 // ADMIN STUDIO ENDPOINTS (/api/auth/* & /api/admin/*)
 // ============================================================================
@@ -434,10 +477,10 @@ export async function adminDeleteEntry(id: string): Promise<void> {
 }
 
 export async function adminListMedia(): Promise<OpticItem[]> {
-  const { status, data } = await fetchJson<Array<Record<string, unknown>>>(
-    '/api/optics',
-    { credentials: 'same-origin', cache: 'no-store' },
-  );
+  const { status, data } = await fetchJson<
+    Array<Record<string, unknown>> | { error?: string }
+  >('/api/admin/media', { credentials: 'same-origin', cache: 'no-store' });
+  if (status === 401) throw new Error('SESSION EXPIRED');
   if (status !== 200 || !Array.isArray(data)) {
     throw new Error(`Failed to load media (${status})`);
   }
@@ -449,11 +492,14 @@ export async function adminUploadMedia(
   slot: MediaSlotValue,
   caption: string,
   hoverText = '',
+  group?: { album_id?: string | null; entry_id?: string | null },
 ): Promise<OpticItem> {
   const form = new FormData();
   form.append('slot', slot);
   form.append('caption', caption);
   form.append('hover_text', hoverText);
+  if (group?.album_id) form.append('album_id', group.album_id);
+  else if (group?.entry_id) form.append('entry_id', group.entry_id);
   form.append('file', file);
 
   const { status, data } = await fetchJson<Record<string, unknown>>(
@@ -474,7 +520,13 @@ export async function adminUploadMedia(
 
 export async function adminUpdateMedia(
   id: string,
-  input: { slot: MediaSlotValue; caption: string; hover_text: string },
+  input: {
+    slot: MediaSlotValue;
+    caption: string;
+    hover_text: string;
+    album_id?: string | null;
+    entry_id?: string | null;
+  },
 ): Promise<OpticItem> {
   const { status, data } = await fetchJson<Record<string, unknown>>(
     `/api/admin/media/${encodeURIComponent(id)}`,
@@ -503,5 +555,53 @@ export async function adminDeleteMedia(id: string): Promise<void> {
   if (status === 401) throw new Error('SESSION EXPIRED');
   if (status !== 200) {
     throw new Error(data?.error ?? `Delete failed (${status})`);
+  }
+}
+
+export async function adminListAlbums(): Promise<AlbumItem[]> {
+  const { status, data } = await fetchJson<
+    Array<Record<string, unknown>> | { error?: string }
+  >('/api/admin/albums', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  if (status === 401) throw new Error('SESSION EXPIRED');
+  if (status !== 200 || !Array.isArray(data)) {
+    throw new Error(`Failed to load albums (${status})`);
+  }
+  return data.map(normalizeAlbum);
+}
+
+export async function adminCreateAlbum(input: {
+  title: string;
+  description?: string;
+}): Promise<AlbumItem> {
+  const { status, data } = await fetchJson<Record<string, unknown>>(
+    '/api/admin/albums',
+    {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
+  if (status === 401) throw new Error('SESSION EXPIRED');
+  if (status !== 201) {
+    throw new Error(String(data?.error ?? `Failed to create album (${status})`));
+  }
+  return normalizeAlbum(data);
+}
+
+export async function adminDeleteAlbum(id: string): Promise<void> {
+  const { status, data } = await fetchJson<{ error?: string }>(
+    `/api/admin/albums/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    },
+  );
+  if (status === 401) throw new Error('SESSION EXPIRED');
+  if (status !== 200) {
+    throw new Error(data?.error ?? `Failed to delete album (${status})`);
   }
 }

@@ -1,5 +1,19 @@
 export type EntryBucket = 'projects' | 'writing';
-export type EntryTag = 'SYSTEMS' | 'TOOL' | 'TECH' | 'ESSAY' | 'MISC';
+export type EntryTag = string;
+
+export const DEFAULT_ENTRY_TAGS: readonly string[] = [
+  'WEBSITE',
+  'BACKEND',
+  'SYSTEMS',
+  'INFRA',
+  'TOOL',
+  'CLI',
+  'FULLSTACK',
+  'API',
+  'TECH',
+  'ESSAY',
+  'MISC',
+];
 
 export interface RevisionSummary {
   id: string;
@@ -34,6 +48,16 @@ export interface UpdateItem {
   date: string;
 }
 
+export interface AlbumItem {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  created_at: string;
+  media_count: number;
+  cover_url: string | null;
+}
+
 export interface OpticItem {
   id: string;
   filename?: string;
@@ -45,6 +69,12 @@ export interface OpticItem {
   caption: string;
   hover_text?: string;
   location: string;
+  album_id?: string | null;
+  album_slug?: string | null;
+  album_title?: string | null;
+  entry_id?: string | null;
+  entry_slug?: string | null;
+  entry_title?: string | null;
   created_at: string;
 }
 

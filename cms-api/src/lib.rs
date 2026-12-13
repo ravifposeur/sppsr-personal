@@ -46,6 +46,7 @@ pub struct AppState {
     pub admin_password_hash: String,
     pub session_secret: Vec<u8>,
     pub cookie_secure: bool,
+    pub site_url: String,
     pub started_at: Instant,
     pub limiter: LoginRateLimiter,
 }
@@ -58,12 +59,21 @@ pub fn build_app(config: AppConfig) -> Result<(Router, SharedState), String> {
     std::fs::create_dir_all(&config.uploads_dir)
         .map_err(|e| format!("failed to create uploads directory: {e}"))?;
 
+    let site_url = config
+        .cors_origins
+        .iter()
+        .map(|s| s.trim().trim_end_matches('/'))
+        .find(|s| s.starts_with("https://"))
+        .unwrap_or("https://superposer.space")
+        .to_string();
+
     let state = Arc::new(AppState {
         db,
         uploads_dir: config.uploads_dir,
         admin_password_hash: config.admin_password_hash,
         session_secret: config.session_secret,
         cookie_secure: config.cookie_secure,
+        site_url,
         started_at: Instant::now(),
         limiter: LoginRateLimiter::new(5, 60),
     });
@@ -72,6 +82,7 @@ pub fn build_app(config: AppConfig) -> Result<(Router, SharedState), String> {
 
     let router = Router::new()
         .route("/api/health", get(health))
+        .route("/sitemap.xml", get(sitemap_xml))
         .route("/api/entries", get(list_entries))
         .route("/api/entries/{slug}", get(get_entry_by_slug))
         .route("/api/updates", get(list_updates))
@@ -272,6 +283,64 @@ async fn health(State(state): State<SharedState>) -> (StatusCode, Json<HealthRes
             db_ok,
         }),
     )
+}
+
+fn xml_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+async fn sitemap_xml(State(state): State<SharedState>) -> Result<Response, ApiError> {
+    let entries = state.db.list_published_entries(None, None)?;
+    let base = state.site_url.trim_end_matches('/');
+
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+    );
+
+    for (path, changefreq, priority) in [
+        ("/", "weekly", "1.0"),
+        ("/projects", "weekly", "0.9"),
+        ("/writing", "weekly", "0.9"),
+        ("/optics", "weekly", "0.8"),
+        ("/about", "monthly", "0.8"),
+    ] {
+        let loc = xml_escape(&format!("{base}{path}"));
+        xml.push_str(&format!(
+            "  <url>\n    <loc>{loc}</loc>\n    <changefreq>{changefreq}</changefreq>\n    <priority>{priority}</priority>\n  </url>\n"
+        ));
+    }
+
+    for entry in entries {
+        let loc = xml_escape(&format!("{base}/entry/{}", entry.slug));
+        let lastmod = xml_escape(&entry.updated_at);
+        xml.push_str(&format!(
+            "  <url>\n    <loc>{loc}</loc>\n    <lastmod>{lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>\n"
+        ));
+    }
+
+    xml.push_str("</urlset>\n");
+
+    let mut res = (StatusCode::OK, xml).into_response();
+    res.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/xml; charset=utf-8"),
+    );
+    res.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=300"),
+    );
+    Ok(res)
 }
 
 #[derive(Deserialize)]

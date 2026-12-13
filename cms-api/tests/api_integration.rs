@@ -682,3 +682,89 @@ async fn cf_connecting_ip_rate_limit_and_hardened_headers() {
         "no-store, private"
     );
 }
+
+#[tokio::test]
+async fn sitemap_xml_lists_static_and_published_entries_only() {
+    let (app, _dir) = make_test_app();
+    let cookie = login_cookie(&app).await;
+
+    let pub_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/entries")
+                .header(header::COOKIE, &cookie)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "slug": "public-seo-entry",
+                        "title": "Public SEO Entry",
+                        "bucket": "projects",
+                        "tag": "SYSTEMS",
+                        "summary": "Visible in sitemap.xml",
+                        "body_md": "Hello search engines",
+                        "draft": 0
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pub_res.status(), StatusCode::CREATED);
+
+    let draft_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/entries")
+                .header(header::COOKIE, &cookie)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "slug": "hidden-draft-entry",
+                        "title": "Hidden Draft Entry",
+                        "bucket": "writing",
+                        "tag": "ESSAY",
+                        "summary": "Should not leak in sitemap.xml",
+                        "body_md": "Secret draft",
+                        "draft": 1
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(draft_res.status(), StatusCode::CREATED);
+
+    let map_res = app
+        .oneshot(
+            Request::builder()
+                .uri("/sitemap.xml")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(map_res.status(), StatusCode::OK);
+    let ct = map_res
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert!(ct.contains("application/xml"), "unexpected content-type: {ct}");
+
+    let bytes = body_bytes(map_res).await;
+    let xml = String::from_utf8(bytes).expect("utf8 xml");
+    assert!(xml.contains("<loc>https://superposer.space/</loc>"));
+    assert!(xml.contains("<loc>https://superposer.space/projects</loc>"));
+    assert!(xml.contains("<loc>https://superposer.space/writing</loc>"));
+    assert!(xml.contains("<loc>https://superposer.space/optics</loc>"));
+    assert!(xml.contains("<loc>https://superposer.space/about</loc>"));
+    assert!(xml.contains("<loc>https://superposer.space/entry/public-seo-entry</loc>"));
+    assert!(!xml.contains("hidden-draft-entry"));
+}

@@ -1,5 +1,8 @@
-# Production Caddy reverse proxy for Superposeur Archival Console
-# Replace example.com with your domain for automatic Let's Encrypt TLS.
+# OPTIONAL standalone direct-TLS reference (NOT used by default).
+# The active Azure VPS tunnel-ready setup uses deploy/docker-compose.yml + deploy/nginx.conf
+# bound strictly to 127.0.0.1:8088 for your tunnel.
+# Use this file only if exposing Caddy directly on ports 80/443 with Let's Encrypt TLS.
+# Replace example.com with your domain.
 
 example.com {
 	encode zstd gzip

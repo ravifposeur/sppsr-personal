@@ -1,35 +1,114 @@
 services:
   cms-api:
+    container_name: ravif-cms-api
     build:
       context: ..
       dockerfile: Dockerfile
-    restart: unless-stopped
+    restart: always
+    init: true
+    stop_grace_period: 15s
+    env_file:
+      - ./.env
     environment:
-      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?set ADMIN_PASSWORD_HASH}
-      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
-      COOKIE_SECURE: ${COOKIE_SECURE:-true}
-      CORS_ORIGIN: ${CORS_ORIGIN:-https://example.com}
       DATABASE_PATH: /data/cms.db
       UPLOADS_DIR: /data/uploads
       BIND_ADDR: 0.0.0.0:8080
     volumes:
       - cms_data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,mode=1777,size=32m
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/cms-api", "--healthcheck", "127.0.0.1:8080"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
 
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
+  web:
+    container_name: ravif-web
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: always
+    init: true
     depends_on:
-      - cms-api
+      cms-api:
+        condition: service_healthy
     ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ../frontend/dist:/srv/frontend:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - "127.0.0.1:${APP_PORT:-8088}:8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,mode=1777,size=64m
+      - /var/cache/nginx:rw,noexec,nosuid,mode=1777,size=64m
+      - /var/run:rw,noexec,nosuid,mode=1777,size=16m
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
+
+  cloudflared:
+    container_name: ravif-cloudflared
+    image: cloudflare/cloudflared:latest
+    restart: always
+    init: true
+    depends_on:
+      web:
+        condition: service_healthy
+    env_file:
+      - ./.env
+    command: ["tunnel", "--no-autoupdate", "run"]
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,mode=1777,size=16m
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
 
 volumes:
   cms_data:
-  caddy_data:
-  caddy_config:

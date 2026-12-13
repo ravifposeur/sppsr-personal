@@ -542,7 +542,7 @@ function renderChassisShell(root: HTMLElement): void {
 
           <footer class="bottom-bezel">
             <div class="bottom-bezel__bar hud-pixel">
-              <span>SUPERPOSER ▪ BACKEND ENGINEERING ARCHIVE</span>
+              <span>SUPERPOSER ▪ ARCHIVE & SPACES</span>
               <span style="display: inline-flex; align-items: center; gap: 8px;">
                 <span>WIB UTC+7 ▪ 1040PX CHASSIS</span>
                 <button

@@ -387,7 +387,7 @@ function renderChassisShell(root: HTMLElement): void {
 
   root.innerHTML = `
     <div class="app-viewport void-matrix">
-      <div class="chassis-frame" role="application" aria-label="Superposeur Archival Console">
+      <div class="chassis-frame" role="application" aria-label="Superposer Archival Console">
         <div class="chassis-core">
           <div class="bezel-crown">
             <div class="bezel-crown__notch-l"></div>
@@ -399,7 +399,7 @@ function renderChassisShell(root: HTMLElement): void {
           <div class="bezel-louver-band">
             <div class="bezel-louver-ribs louver-notches"></div>
             <div class="bezel-louver-strip hud-pixel">
-              SUPERPOSEUR ▪ ARCHIVAL CONSOLE REV 2.03
+              SUPERPOSER ▪ ARCHIVAL CONSOLE REV 2.03
             </div>
             <div class="bezel-louver-cap hud-pixel">
               <span>NODE JKT-07</span>
@@ -411,7 +411,7 @@ function renderChassisShell(root: HTMLElement): void {
             <div class="telemetry-left">
               <img
                 src="/brand/icon.png"
-                alt="Superposeur emblem"
+                alt="Superposer emblem"
                 class="brand-icon-bare"
               />
               <span class="status-dot" aria-hidden="true"></span>
@@ -490,7 +490,7 @@ function renderChassisShell(root: HTMLElement): void {
                 <div class="header-nav-bar">
                   <div class="logo-plate-cut">
                     <div class="logo-plate">
-                      <img src="/brand/full.png" alt="SUPERPOSEUR" />
+                      <img src="/brand/full.png" alt="SUPERPOSER" />
                     </div>
                   </div>
 
@@ -542,7 +542,7 @@ function renderChassisShell(root: HTMLElement): void {
 
           <footer class="bottom-bezel">
             <div class="bottom-bezel__bar hud-pixel">
-              <span>SUPERPOSEUR ▪ BACKEND ENGINEERING ARCHIVE</span>
+              <span>SUPERPOSER ▪ BACKEND ENGINEERING ARCHIVE</span>
               <span style="display: inline-flex; align-items: center; gap: 8px;">
                 <span>WIB UTC+7 ▪ 1040PX CHASSIS</span>
                 <button

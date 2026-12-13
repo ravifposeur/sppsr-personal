@@ -347,8 +347,6 @@ function renderIndexView(ctx: ViewRenderContext): HTMLElement {
           ? escapeText(featured.summary)
           : 'Deterministic storage engines, single-binary HTTP services, and twilight optics.'
       }
-      Built as a compact 2001–2003 archival console combining backend systems dossiers, technical
-      engineering logs, casual [MISC] dispatches, and Bayer 4x4 camera optics.
     </p>
 
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -669,7 +667,7 @@ function renderAboutView(): HTMLElement {
 
   pane.innerHTML = `
     <div class="entry-header-bar steel-plate bevel-machined">
-      <span class="entry-header-bar__title">OPERATOR DOSSIER ▪ SUPERPOSEUR</span>
+      <span class="entry-header-bar__title">OPERATOR DOSSIER ▪ SUPERPOSER</span>
       <span class="entry-header-bar__meta hud-pixel">WIB UTC+7</span>
     </div>
 

@@ -13,12 +13,14 @@ import './styles/console.css';
 import './styles/responsive.css';
 
 import {
+  fetchAlbums,
   fetchEntries,
   fetchEntryBySlug,
   fetchOptics,
   fetchUpdates,
   getClientStatus,
   onClientStatusChange,
+  type AlbumItem,
   type ClientStatus,
   type Entry,
   type OpticItem,
@@ -42,11 +44,13 @@ import {
   type OverhangController,
 } from './views/overhang';
 import {
+  buildOpticsAlbums,
   refreshFloatingUpdatesList,
   renderFloatingUpdates,
   renderLowerBody,
   updateFloatingUpdatesState,
   type NavTabId,
+  type OpticsFilterKind,
   type WritingFilter,
 } from './views/render-views';
 
@@ -59,6 +63,8 @@ interface ConsoleState {
   consoleOpen: boolean;
   activeTab: NavTabId;
   writingFilter: WritingFilter;
+  opticsFilterKind: OpticsFilterKind;
+  activeOpticsAlbumKey: string | null;
   activeArticle: Entry | null;
 }
 
@@ -97,32 +103,61 @@ interface ParsedRoute {
   consoleOpen: boolean;
   tab: NavTabId;
   entrySlug: string | null;
+  opticsAlbumKey: string | null;
 }
 
 function parsePathname(pathname: string): ParsedRoute {
   const trimmed = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
   if (trimmed === '/console') {
-    return { consoleOpen: true, tab: 'INDEX', entrySlug: null };
+    return { consoleOpen: true, tab: 'INDEX', entrySlug: null, opticsAlbumKey: null };
   }
   if (trimmed === '/projects') {
-    return { consoleOpen: false, tab: 'PROJECTS', entrySlug: null };
+    return { consoleOpen: false, tab: 'PROJECTS', entrySlug: null, opticsAlbumKey: null };
   }
   if (trimmed === '/writing') {
-    return { consoleOpen: false, tab: 'WRITING', entrySlug: null };
+    return { consoleOpen: false, tab: 'WRITING', entrySlug: null, opticsAlbumKey: null };
   }
   if (trimmed === '/optics') {
-    return { consoleOpen: false, tab: 'OPTICS', entrySlug: null };
+    return { consoleOpen: false, tab: 'OPTICS', entrySlug: null, opticsAlbumKey: null };
   }
   if (trimmed === '/about') {
-    return { consoleOpen: false, tab: 'ABOUT', entrySlug: null };
+    return { consoleOpen: false, tab: 'ABOUT', entrySlug: null, opticsAlbumKey: null };
+  }
+  for (const [prefix, kind] of [
+    ['/optics/post/', 'post'],
+    ['/optics/album/', 'album'],
+    ['/optics/roll/', 'roll'],
+  ] as const) {
+    if (trimmed.startsWith(prefix)) {
+      const slug = decodeURIComponent(trimmed.slice(prefix.length)).trim();
+      if (slug) {
+        return {
+          consoleOpen: false,
+          tab: 'OPTICS',
+          entrySlug: null,
+          opticsAlbumKey: `${kind}:${slug}`,
+        };
+      }
+    }
   }
   if (trimmed.startsWith('/entry/')) {
     const slug = decodeURIComponent(trimmed.slice('/entry/'.length)).trim();
     if (slug) {
-      return { consoleOpen: false, tab: 'WRITING', entrySlug: slug };
+      return { consoleOpen: false, tab: 'WRITING', entrySlug: slug, opticsAlbumKey: null };
     }
   }
-  return { consoleOpen: false, tab: 'INDEX', entrySlug: null };
+  return { consoleOpen: false, tab: 'INDEX', entrySlug: null, opticsAlbumKey: null };
+}
+
+function albumKeyToPath(key: string): string {
+  const idx = key.indexOf(':');
+  if (idx <= 0) return '/optics';
+  const kind = key.slice(0, idx);
+  const slug = encodeURIComponent(key.slice(idx + 1));
+  if (kind === 'post' || kind === 'album' || kind === 'roll') {
+    return `/optics/${kind}/${slug}`;
+  }
+  return '/optics';
 }
 
 const TAB_HEADLINES: Record<NavTabId, string> = {
@@ -157,12 +192,15 @@ const state: ConsoleState = {
       : false,
   activeTab: 'INDEX',
   writingFilter: 'ALL',
+  opticsFilterKind: 'ALL',
+  activeOpticsAlbumKey: null,
   activeArticle: null,
 };
 
 let cachedEntries: Entry[] = [];
 let cachedUpdates: UpdateItem[] = [];
 let cachedOptics: OpticItem[] = [];
+let cachedAlbums: AlbumItem[] = [];
 let lastOpticsSig = '';
 let audioDeck: AudioDeck | null = null;
 let overhangCtrl: OverhangController | null = null;
@@ -271,15 +309,17 @@ function syncApiStatusBanner(status: ClientStatus): void {
 }
 
 async function reloadLiveData(): Promise<void> {
-  const [entries, updates, optics] = await Promise.all([
+  const [entries, updates, optics, albums] = await Promise.all([
     fetchEntries(),
     fetchUpdates(15),
     fetchOptics(),
+    fetchAlbums(),
   ]);
 
   cachedEntries = entries;
   cachedUpdates = updates;
   cachedOptics = optics;
+  cachedAlbums = albums;
 
   const updatesHost = document.getElementById('floating-updates-host');
   if (updatesHost) {
@@ -313,6 +353,9 @@ function getCurrentCanonicalPath(): string {
   if (state.activeArticle) {
     return `/entry/${encodeURIComponent(state.activeArticle.slug)}`;
   }
+  if (state.activeTab === 'OPTICS' && state.activeOpticsAlbumKey) {
+    return albumKeyToPath(state.activeOpticsAlbumKey);
+  }
   return TAB_PATHS[state.activeTab];
 }
 
@@ -345,6 +388,12 @@ function syncDocumentMeta(): void {
   } else if (state.activeArticle) {
     nextTitle = `${state.activeArticle.title} ▪ superposer`;
     nextDesc = state.activeArticle.summary || nextDesc;
+  } else if (state.activeTab === 'OPTICS' && state.activeOpticsAlbumKey) {
+    const album = buildOpticsAlbums(cachedOptics, cachedAlbums, cachedEntries).find(
+      (a) => a.key === state.activeOpticsAlbumKey,
+    );
+    nextTitle = album ? `${album.title} ▪ optics ▪ superposer` : 'optics ▪ superposer';
+    if (album?.subtitle) nextDesc = album.subtitle;
   } else if (state.activeTab !== 'INDEX') {
     nextTitle = `${state.activeTab.toLowerCase()} ▪ superposer`;
   }
@@ -386,6 +435,9 @@ function navigateToTab(tab: NavTabId, pushHistory = true): void {
   state.consoleOpen = false;
   state.activeTab = tab;
   state.activeArticle = null;
+  if (tab !== 'OPTICS' || pushHistory) {
+    state.activeOpticsAlbumKey = null;
+  }
   if (pushHistory) {
     pushRoute(TAB_PATHS[tab]);
   }
@@ -462,7 +514,10 @@ function refreshLowerStage(): void {
     activeArticle: state.activeArticle,
     entries: cachedEntries,
     optics: cachedOptics,
+    albums: cachedAlbums,
     opticsFilter: state.optics,
+    opticsAlbumKey: state.activeOpticsAlbumKey,
+    opticsFilterKind: state.opticsFilterKind,
     telemetryLine: buildTelemetrySummary(),
     onOpenArticle: (slug) => {
       void openArticleBySlug(slug);
@@ -486,6 +541,29 @@ function refreshLowerStage(): void {
     onNavigateTab: (tab) => {
       audioDeck?.playSfx('click');
       navigateToTab(tab);
+    },
+    onOpenOpticsAlbum: (albumKey) => {
+      audioDeck?.playSfx('click');
+      state.activeTab = 'OPTICS';
+      state.activeOpticsAlbumKey = albumKey;
+      pushRoute(albumKeyToPath(albumKey));
+      syncTabChrome(false);
+      syncFloatingUpdates();
+      syncDocumentMeta();
+      refreshLowerStage();
+    },
+    onCloseOpticsAlbum: () => {
+      audioDeck?.playSfx('click');
+      state.activeOpticsAlbumKey = null;
+      pushRoute('/optics');
+      syncFloatingUpdates();
+      syncDocumentMeta();
+      refreshLowerStage();
+    },
+    onSelectOpticsFilter: (kind) => {
+      audioDeck?.playSfx('click');
+      state.opticsFilterKind = kind;
+      refreshLowerStage();
     },
   });
 }
@@ -860,6 +938,7 @@ function wireControls(): void {
     } else if (parsed.consoleOpen) {
       setConsoleOpen(true, false);
     } else {
+      state.activeOpticsAlbumKey = parsed.opticsAlbumKey;
       navigateToTab(parsed.tab, false);
     }
   });
@@ -872,9 +951,15 @@ async function bootstrap(): Promise<void> {
   const initialRoute =
     typeof window !== 'undefined'
       ? parsePathname(window.location.pathname)
-      : { consoleOpen: false, tab: 'INDEX' as NavTabId, entrySlug: null };
+      : {
+          consoleOpen: false,
+          tab: 'INDEX' as NavTabId,
+          entrySlug: null,
+          opticsAlbumKey: null,
+        };
   state.consoleOpen = initialRoute.consoleOpen;
   state.activeTab = initialRoute.tab;
+  state.activeOpticsAlbumKey = initialRoute.opticsAlbumKey;
 
   syncRootAttributes();
   renderChassisShell(appRoot);
@@ -885,15 +970,17 @@ async function bootstrap(): Promise<void> {
     syncAudioBarUi(audioState);
   });
 
-  const [entries, updates, optics] = await Promise.all([
+  const [entries, updates, optics, albums] = await Promise.all([
     fetchEntries(),
     fetchUpdates(15),
     fetchOptics(),
+    fetchAlbums(),
   ]);
 
   cachedEntries = entries;
   cachedUpdates = updates;
   cachedOptics = optics;
+  cachedAlbums = albums;
 
   const updatesHost = document.getElementById('floating-updates-host');
   if (updatesHost) {

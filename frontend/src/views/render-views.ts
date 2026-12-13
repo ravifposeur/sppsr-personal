@@ -1,9 +1,28 @@
-import type { Entry, EntryTag, OpticItem, UpdateItem } from '../api/client';
+import type {
+  AlbumItem,
+  Entry,
+  EntryTag,
+  OpticItem,
+  UpdateItem,
+} from '../api/client';
 import { hydrateMarkdownRetroImages, renderSafeMarkdown } from '../engine/markdown';
 import { createRetroImage, type OpticsFilter } from '../engine/retro-image';
 
 export type NavTabId = 'INDEX' | 'PROJECTS' | 'WRITING' | 'OPTICS' | 'ABOUT';
-export type WritingFilter = 'ALL' | 'TECH' | 'ESSAY' | 'MISC';
+export type WritingFilter = string;
+export type OpticsFilterKind = 'ALL' | 'POSTS' | 'ALBUMS';
+
+export interface OpticsAlbumGroup {
+  key: string;
+  kind: 'post' | 'album' | 'roll';
+  slug: string;
+  title: string;
+  subtitle: string;
+  date: string;
+  entrySlug?: string;
+  coverUrl: string;
+  items: OpticItem[];
+}
 
 export interface ViewRenderContext {
   activeTab: NavTabId;
@@ -11,12 +30,18 @@ export interface ViewRenderContext {
   activeArticle: Entry | null;
   entries: Entry[];
   optics: OpticItem[];
+  albums: AlbumItem[];
   opticsFilter: OpticsFilter;
+  opticsAlbumKey: string | null;
+  opticsFilterKind: OpticsFilterKind;
   telemetryLine: string;
   onOpenArticle: (slug: string) => void;
   onCloseArticle: () => void;
   onSelectWritingFilter: (filter: WritingFilter) => void;
   onNavigateTab: (tab: NavTabId) => void;
+  onOpenOpticsAlbum: (albumKey: string) => void;
+  onCloseOpticsAlbum: () => void;
+  onSelectOpticsFilter: (kind: OpticsFilterKind) => void;
 }
 
 function escapeText(value: string): string {
@@ -419,7 +444,7 @@ function renderProjectsView(ctx: ViewRenderContext): HTMLElement {
 
   pane.innerHTML = `
     <div class="entry-header-bar steel-plate bevel-machined">
-      <span class="entry-header-bar__title">BACKEND SYSTEMS &amp; TOOLING DOSSIERS</span>
+      <span class="entry-header-bar__title">SOFTWARE ENGINEERING &amp; PROJECTS</span>
       <span class="entry-header-bar__meta hud-pixel">${String(projects.length).padStart(2, '0')} ITEMS</span>
     </div>
     <div class="entry-list" id="projects-list"></div>
@@ -438,7 +463,7 @@ function renderProjectsView(ctx: ViewRenderContext): HTMLElement {
         <div class="entry-row__meta hud-pixel">
           <span class="tag-badge">${escapeText(proj.tag)}</span>
           <span>▪</span>
-          <span>SINGLE-NODE ARCHITECTURE</span>
+          <span>PROJECTS</span>
         </div>
         <p class="entry-row__summary">${escapeText(proj.summary)}</p>
         ${
@@ -460,7 +485,7 @@ function renderProjectsView(ctx: ViewRenderContext): HTMLElement {
         <div>
           <button type="button" class="action-btn hud-pixel js-open-proj">
             <span class="action-btn__accent">»</span>
-            <span>INSPECT ARCHITECTURE</span>
+            <span>VIEW PROJECT</span>
           </button>
         </div>
       `;
@@ -481,11 +506,17 @@ function renderWritingView(ctx: ViewRenderContext): HTMLElement {
   const pane = document.createElement('main');
   pane.className = 'primary-pane bevel-recessed scanline-weave wipe-in';
 
-  const filters: readonly WritingFilter[] = ['ALL', 'TECH', 'ESSAY', 'MISC'];
-  const writing = ctx.entries.filter((e) => {
-    if (e.bucket !== 'writing') return false;
+  const allWriting = ctx.entries.filter((e) => e.bucket === 'writing');
+  const filters: string[] = ['ALL', 'TECH', 'ESSAY', 'MISC'];
+  allWriting.forEach((e) => {
+    const t = e.tag.trim().toUpperCase();
+    if (t && !filters.includes(t)) {
+      filters.push(t);
+    }
+  });
+  const writing = allWriting.filter((e) => {
     if (ctx.writingFilter === 'ALL') return true;
-    return e.tag === ctx.writingFilter;
+    return e.tag.toUpperCase() === ctx.writingFilter.toUpperCase();
   });
 
   pane.innerHTML = `
@@ -502,10 +533,10 @@ function renderWritingView(ctx: ViewRenderContext): HTMLElement {
             <button
               type="button"
               class="filter-btn hud-pixel"
-              data-filter="${f}"
+              data-filter="${escapeText(f)}"
               aria-pressed="${f === ctx.writingFilter ? 'true' : 'false'}"
             >
-              [${f}]
+              [${escapeText(f)}]
             </button>
           `,
         )
@@ -553,108 +584,352 @@ function renderWritingView(ctx: ViewRenderContext): HTMLElement {
   return pane;
 }
 
-function renderOpticsView(ctx: ViewRenderContext): HTMLElement {
-  const pane = document.createElement('main');
-  pane.className = 'primary-pane bevel-recessed scanline-weave wipe-in';
+export function buildOpticsAlbums(
+  optics: OpticItem[],
+  albums: AlbumItem[],
+  entries: Entry[],
+): OpticsAlbumGroup[] {
+  const groups: OpticsAlbumGroup[] = [];
+  const assignedIds = new Set<string>();
 
-  pane.innerHTML = `
-    <div class="entry-header-bar steel-plate bevel-machined">
-      <span class="entry-header-bar__title">OPTICS CONTACT SHEET ▪ BAYER 4X4</span>
-      <span class="entry-header-bar__meta hud-pixel">${ctx.opticsFilter.toUpperCase()}</span>
-    </div>
+  // 1. Custom standalone albums
+  albums.forEach((album) => {
+    const items = optics.filter((item) => item.album_id === album.id);
+    if (items.length === 0) return;
+    items.forEach((item) => assignedIds.add(item.id));
+    groups.push({
+      key: `album:${album.slug}`,
+      kind: 'album',
+      slug: album.slug,
+      title: album.title,
+      subtitle: album.description,
+      date: items[0].created_at || album.created_at,
+      coverUrl: album.cover_url ?? items[0].url,
+      items,
+    });
+  });
 
-    <p class="copy-block copy-muted">
-      Curated twilight horizons, architectural windows, and direct-flash studies rendered live
-      through the cached Bayer 4x4 engine. Cycle presets via the OPTICS switch in the top bar.
-    </p>
-
-    <div class="optics-asymmetric" id="optics-sheet"></div>
-  `;
-
-  const sheet = pane.querySelector('#optics-sheet');
-  const thumbs = ctx.optics.filter((item) => item.slot !== 'right-wing');
-
-  if (sheet && thumbs.length > 0) {
-    let idx = 0;
-    while (idx < thumbs.length) {
-      if (idx + 1 < thumbs.length) {
-        const pair = document.createElement('div');
-        pair.className = 'optics-pair';
-
-        for (let offset = 0; offset < 2; offset++) {
-          const item = thumbs[idx + offset];
-          const num = String(idx + offset + 1).padStart(2, '0');
-          const plate = document.createElement('figure');
-          plate.className = 'optic-plate bevel-raised';
-          plate.style.margin = '0';
-
-          const vp = document.createElement('div');
-          vp.className = 'optic-plate__viewport bevel-recessed';
-          vp.appendChild(
-            createRetroImage({
-              src: item.url,
-              alt: item.caption,
-              width: offset === 0 ? 370 : 260,
-              height: 210,
-              pixelStep: 0.6,
-              label: num,
-              coords: item.location,
-              caption: item.caption,
-              lightbox: true,
-              filter: ctx.opticsFilter,
-            }),
+  // 2. Post-linked albums (explicit entry_id or Markdown URL reference fallback)
+  entries
+    .filter((entry) => entry.draft === 0)
+    .forEach((entry) => {
+      const items = optics.filter((item) => {
+        if (assignedIds.has(item.id)) return false;
+        if (item.entry_id && item.entry_id === entry.id) return true;
+        if (!item.entry_id && !item.album_id && item.slot !== 'right-wing') {
+          return (
+            entry.body_md.includes(item.url) ||
+            entry.cover_url === item.url
           );
-
-          const bar = document.createElement('figcaption');
-          bar.className = 'optic-plate__bar steel-plate hud-pixel';
-          bar.innerHTML = `
-            <span>${escapeText(item.caption)}</span>
-            <span class="optic-plate__loc">${escapeText(formatDate(item.created_at))}</span>
-          `;
-
-          plate.append(vp, bar);
-          pair.appendChild(plate);
         }
+        return false;
+      });
+      if (items.length === 0) return;
+      items.forEach((item) => assignedIds.add(item.id));
+      const cover =
+        entry.cover_url && items.some((i) => i.url === entry.cover_url)
+          ? entry.cover_url
+          : items[0].url;
+      groups.push({
+        key: `post:${entry.slug}`,
+        kind: 'post',
+        slug: entry.slug,
+        title: entry.title,
+        subtitle: entry.summary,
+        date: items[0].created_at || entry.created_at,
+        entrySlug: entry.slug,
+        coverUrl: cover,
+        items,
+      });
+    });
 
-        sheet.appendChild(pair);
-        idx += 2;
-      }
+  // 3. Remaining unfiled captures (or seed roll if no albums/posts have photos yet)
+  const remaining = optics.filter(
+    (item) => !assignedIds.has(item.id) && item.slot !== 'right-wing',
+  );
+  const realUploads = remaining.filter(
+    (item) => !item.url.startsWith('/seed-media/'),
+  );
+  const rollItems =
+    realUploads.length > 0
+      ? realUploads
+      : groups.length === 0
+        ? remaining
+        : [];
 
-      if (idx < thumbs.length) {
-        const wideItem = thumbs[idx];
-        const num = String(idx + 1).padStart(2, '0');
-        const widePlate = document.createElement('figure');
-        widePlate.className = 'optic-plate bevel-raised';
-        widePlate.style.margin = '0';
+  if (rollItems.length > 0) {
+    groups.push({
+      key: 'roll:unfiled',
+      kind: 'roll',
+      slug: 'unfiled',
+      title: realUploads.length > 0 ? 'UNFILED ROLL' : 'ARCHIVAL SAMPLES',
+      subtitle:
+        realUploads.length > 0
+          ? 'Standalone captures not yet assigned to a post or custom album.'
+          : 'Default Bayer 4x4 contact frames active before live uploads.',
+      date: rollItems[0].created_at,
+      coverUrl: rollItems[0].url,
+      items: rollItems,
+    });
+  }
+
+  return groups.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function renderContactSheet(
+  sheet: Element,
+  items: OpticItem[],
+  opticsFilter: OpticsFilter,
+): void {
+  let idx = 0;
+  while (idx < items.length) {
+    if (idx + 1 < items.length) {
+      const pair = document.createElement('div');
+      pair.className = 'optics-pair';
+
+      for (let offset = 0; offset < 2; offset++) {
+        const item = items[idx + offset];
+        const num = String(idx + offset + 1).padStart(2, '0');
+        const plate = document.createElement('figure');
+        plate.className = 'optic-plate bevel-raised';
+        plate.style.margin = '0';
 
         const vp = document.createElement('div');
-        vp.className = 'optic-plate__viewport optic-plate__viewport--wide bevel-recessed';
+        vp.className = 'optic-plate__viewport bevel-recessed';
         vp.appendChild(
           createRetroImage({
-            src: wideItem.url,
-            alt: wideItem.caption,
-            width: 650,
-            height: 185,
-            pixelStep: 0.58,
+            src: item.url,
+            alt: item.caption,
+            width: offset === 0 ? 370 : 260,
+            height: 210,
+            pixelStep: 0.6,
             label: num,
-            coords: wideItem.location,
-            caption: wideItem.caption,
+            coords: item.location,
+            caption: item.caption,
             lightbox: true,
-            filter: ctx.opticsFilter,
+            filter: opticsFilter,
           }),
         );
 
         const bar = document.createElement('figcaption');
         bar.className = 'optic-plate__bar steel-plate hud-pixel';
         bar.innerHTML = `
-          <span>${escapeText(wideItem.caption)}</span>
-          <span class="optic-plate__loc">${escapeText(wideItem.location)}</span>
+          <span>${escapeText(item.caption)}</span>
+          <span class="optic-plate__loc">${escapeText(formatDate(item.created_at))}</span>
         `;
 
-        widePlate.append(vp, bar);
-        sheet.appendChild(widePlate);
-        idx += 1;
+        plate.append(vp, bar);
+        pair.appendChild(plate);
       }
+
+      sheet.appendChild(pair);
+      idx += 2;
+    }
+
+    if (idx < items.length) {
+      const wideItem = items[idx];
+      const num = String(idx + 1).padStart(2, '0');
+      const widePlate = document.createElement('figure');
+      widePlate.className = 'optic-plate bevel-raised';
+      widePlate.style.margin = '0';
+
+      const vp = document.createElement('div');
+      vp.className = 'optic-plate__viewport optic-plate__viewport--wide bevel-recessed';
+      vp.appendChild(
+        createRetroImage({
+          src: wideItem.url,
+          alt: wideItem.caption,
+          width: 650,
+          height: 185,
+          pixelStep: 0.58,
+          label: num,
+          coords: wideItem.location,
+          caption: wideItem.caption,
+          lightbox: true,
+          filter: opticsFilter,
+        }),
+      );
+
+      const bar = document.createElement('figcaption');
+      bar.className = 'optic-plate__bar steel-plate hud-pixel';
+      bar.innerHTML = `
+        <span>${escapeText(wideItem.caption)}</span>
+        <span class="optic-plate__loc">${escapeText(wideItem.location)}</span>
+      `;
+
+      widePlate.append(vp, bar);
+      sheet.appendChild(widePlate);
+      idx += 1;
+    }
+  }
+}
+
+function renderOpticsView(ctx: ViewRenderContext): HTMLElement {
+  const pane = document.createElement('main');
+  pane.className = 'primary-pane bevel-recessed scanline-weave wipe-in';
+
+  const allAlbums = buildOpticsAlbums(ctx.optics, ctx.albums, ctx.entries);
+  const selectedAlbum = ctx.opticsAlbumKey
+    ? allAlbums.find((album) => album.key === ctx.opticsAlbumKey) ?? null
+    : null;
+
+  if (selectedAlbum) {
+    const kindLabel =
+      selectedAlbum.kind === 'post'
+        ? '[POST]'
+        : selectedAlbum.kind === 'album'
+          ? '[ALBUM]'
+          : '[ROLL]';
+
+    pane.innerHTML = `
+      <div class="reader-topbar">
+        <button type="button" class="action-btn hud-pixel" id="btn-back-albums">
+          <span class="action-btn__accent">&laquo;</span>
+          <span>ALL ALBUMS</span>
+        </button>
+        ${
+          selectedAlbum.entrySlug
+            ? `<button type="button" class="action-btn hud-pixel" id="btn-open-album-post">
+                <span class="action-btn__accent">&raquo;</span>
+                <span>READ POST</span>
+              </button>`
+            : `<span class="hud-pixel" style="font-size: 9px; color: var(--read-muted);">
+                ${kindLabel} ${escapeText(formatDate(selectedAlbum.date))}
+              </span>`
+        }
+      </div>
+
+      <div class="entry-header-bar steel-plate bevel-machined">
+        <span class="entry-header-bar__title">${escapeText(selectedAlbum.title.toUpperCase())}</span>
+        <span class="entry-header-bar__meta hud-pixel">${String(selectedAlbum.items.length).padStart(2, '0')} FRAMES ▪ ${ctx.opticsFilter.toUpperCase()}</span>
+      </div>
+
+      ${
+        selectedAlbum.subtitle
+          ? `<p class="copy-block copy-muted">${escapeText(selectedAlbum.subtitle)}</p>`
+          : ''
+      }
+
+      <div class="optics-asymmetric" id="optics-sheet"></div>
+    `;
+
+    pane.querySelector('#btn-back-albums')?.addEventListener('click', () => {
+      ctx.onCloseOpticsAlbum();
+    });
+    if (selectedAlbum.entrySlug) {
+      const slug = selectedAlbum.entrySlug;
+      pane.querySelector('#btn-open-album-post')?.addEventListener('click', () => {
+        ctx.onOpenArticle(slug);
+      });
+    }
+
+    const sheet = pane.querySelector('#optics-sheet');
+    if (sheet) {
+      renderContactSheet(sheet, selectedAlbum.items, ctx.opticsFilter);
+    }
+    return pane;
+  }
+
+  const visibleAlbums = allAlbums.filter((album) => {
+    if (ctx.opticsFilterKind === 'POSTS') return album.kind === 'post';
+    if (ctx.opticsFilterKind === 'ALBUMS') {
+      return album.kind === 'album' || album.kind === 'roll';
+    }
+    return true;
+  });
+
+  const filters: readonly { id: OpticsFilterKind; label: string }[] = [
+    { id: 'ALL', label: 'ALL' },
+    { id: 'POSTS', label: 'FROM POSTS' },
+    { id: 'ALBUMS', label: 'ALBUMS' },
+  ];
+
+  pane.innerHTML = `
+    <div class="entry-header-bar steel-plate bevel-machined">
+      <span class="entry-header-bar__title">OPTICS ARCHIVE ▪ ALBUMS</span>
+      <span class="entry-header-bar__meta hud-pixel">${String(allAlbums.length).padStart(2, '0')} SETS ▪ ${ctx.opticsFilter.toUpperCase()}</span>
+    </div>
+
+    <div class="filter-strip bevel-recessed" role="toolbar" aria-label="Filter optics albums">
+      <span class="filter-strip__label hud-pixel">GROUP:</span>
+      ${filters
+        .map(
+          (f) => `
+            <button
+              type="button"
+              class="filter-btn hud-pixel"
+              data-optics-filter="${f.id}"
+              aria-pressed="${f.id === ctx.opticsFilterKind}"
+            >
+              [${f.label}]
+            </button>
+          `,
+        )
+        .join('')}
+    </div>
+
+    <div class="album-grid" id="optics-album-grid"></div>
+  `;
+
+  pane.querySelectorAll<HTMLButtonElement>('[data-optics-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.opticsFilter as OpticsFilterKind | undefined;
+      if (target) ctx.onSelectOpticsFilter(target);
+    });
+  });
+
+  const grid = pane.querySelector('#optics-album-grid');
+  if (grid) {
+    if (visibleAlbums.length === 0) {
+      grid.innerHTML = `<p class="copy-block copy-muted">No albums match [${ctx.opticsFilterKind}] yet.</p>`;
+    } else {
+      visibleAlbums.forEach((album) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'album-card bevel-raised';
+
+        const coverBox = document.createElement('div');
+        coverBox.className = 'album-card__cover bevel-recessed';
+        coverBox.appendChild(
+          createRetroImage({
+            src: album.coverUrl,
+            alt: album.title,
+            width: 320,
+            height: 168,
+            pixelStep: 0.6,
+            label: album.kind === 'post' ? 'POST' : album.kind === 'album' ? 'ALBUM' : 'ROLL',
+            coords: `${String(album.items.length).padStart(2, '0')} FRAMES`,
+            lightbox: false,
+            filter: ctx.opticsFilter,
+          }),
+        );
+
+        const body = document.createElement('div');
+        body.className = 'album-card__body';
+        const badgeCls =
+          album.kind === 'post' ? 'album-card__badge--post' : 'album-card__badge--album';
+        const badgeTxt =
+          album.kind === 'post' ? '[POST]' : album.kind === 'album' ? '[ALBUM]' : '[ROLL]';
+
+        body.innerHTML = `
+          <div class="album-card__meta hud-pixel">
+            <span class="${badgeCls}">${badgeTxt}</span>
+            <span>${String(album.items.length).padStart(2, '0')} FRAMES ▪ ${escapeText(formatDate(album.date))}</span>
+          </div>
+          <div class="album-card__title">${escapeText(album.title)}</div>
+          ${
+            album.subtitle
+              ? `<div class="album-card__desc">${escapeText(album.subtitle)}</div>`
+              : ''
+          }
+        `;
+
+        card.append(coverBox, body);
+        card.addEventListener('click', () => {
+          ctx.onOpenOpticsAlbum(album.key);
+        });
+        grid.appendChild(card);
+      });
     }
   }
 

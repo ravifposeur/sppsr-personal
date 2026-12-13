@@ -396,8 +396,10 @@
   }
 
   .optics-pair,
+  .album-grid,
   .composer-split,
   .composer-row-2,
+  .console-albums-form,
   .console-media-grid,
   .spec-strip {
     grid-template-columns: 1fr;

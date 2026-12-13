@@ -12,7 +12,8 @@ RUN mkdir -p src migrations \
 COPY cms-api/migrations ./migrations
 COPY cms-api/src ./src
 
-RUN cargo build --release --locked \
+RUN cargo clean -p cms-api --release \
+  && cargo build --release --locked \
   && strip /build/target/release/cms-api
 
 FROM debian:bookworm-slim AS runtime

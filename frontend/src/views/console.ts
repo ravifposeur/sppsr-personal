@@ -1,8 +1,11 @@
 import {
+  adminCreateAlbum,
   adminCreateEntry,
+  adminDeleteAlbum,
   adminDeleteEntry,
   adminDeleteMedia,
   adminGetEntry,
+  adminListAlbums,
   adminListEntries,
   adminListMedia,
   adminUpdateEntry,
@@ -11,6 +14,8 @@ import {
   authLogin,
   authLogout,
   authMe,
+  DEFAULT_ENTRY_TAGS,
+  type AlbumItem,
   type Entry,
   type EntryBucket,
   type EntryTag,
@@ -79,6 +84,45 @@ function freshDraft(): ComposerDraft {
   };
 }
 
+function parseGroupValue(raw: string): {
+  album_id: string | null;
+  entry_id: string | null;
+} {
+  if (raw.startsWith('album:')) {
+    return { album_id: raw.slice('album:'.length), entry_id: null };
+  }
+  if (raw.startsWith('entry:')) {
+    return { album_id: null, entry_id: raw.slice('entry:'.length) };
+  }
+  return { album_id: null, entry_id: null };
+}
+
+function buildGroupSelectOptions(
+  selectedValue: string,
+  albums: AlbumItem[],
+  entries: Entry[],
+): string {
+  const albumOpts = albums
+    .map((a) => {
+      const val = `album:${a.id}`;
+      return `<option value="${escapeText(val)}" ${selectedValue === val ? 'selected' : ''}>[ALBUM] ${escapeText(a.title)}</option>`;
+    })
+    .join('');
+
+  const entryOpts = entries
+    .map((e) => {
+      const val = `entry:${e.id}`;
+      return `<option value="${escapeText(val)}" ${selectedValue === val ? 'selected' : ''}>[POST] ${escapeText(e.title)}</option>`;
+    })
+    .join('');
+
+  return `
+    <option value="" ${selectedValue === '' ? 'selected' : ''}>Unfiled (Auto / Standalone)</option>
+    ${albumOpts ? `<optgroup label="CUSTOM ALBUMS">${albumOpts}</optgroup>` : ''}
+    ${entryOpts ? `<optgroup label="POST ALBUMS">${entryOpts}</optgroup>` : ''}
+  `;
+}
+
 export function renderConsoleView(
   container: HTMLElement,
   ctx: ConsoleViewContext,
@@ -96,8 +140,19 @@ export function renderConsoleView(
 
   let activeStudioTab: StudioTab = 'POSTS';
   let composer: ComposerDraft = freshDraft();
+  let mediaFilterGroup = 'ALL';
+  let knownTags: string[] = [...DEFAULT_ENTRY_TAGS];
   let bannerMsg: { text: string; isError: boolean; viewSlug?: string } | null =
     null;
+
+  const mergeKnownTags = (tags: string[]): void => {
+    tags.forEach((raw) => {
+      const t = raw.trim().toUpperCase();
+      if (t && !knownTags.includes(t)) {
+        knownTags.push(t);
+      }
+    });
+  };
 
   const showChecking = (): void => {
     shell.innerHTML = `
@@ -367,6 +422,7 @@ export function renderConsoleView(
     }
 
     entries.forEach((entry) => {
+      mergeKnownTags([entry.tag]);
       const row = document.createElement('div');
       row.className = 'console-post-row bevel-raised';
       row.innerHTML = `
@@ -478,7 +534,7 @@ export function renderConsoleView(
   };
 
   const renderComposerTab = (body: HTMLElement): void => {
-    const tags: readonly EntryTag[] = ['SYSTEMS', 'TOOL', 'TECH', 'ESSAY', 'MISC'];
+    const tags: readonly string[] = knownTags;
 
     body.innerHTML = `
       <div class="composer-split">
@@ -518,15 +574,23 @@ export function renderConsoleView(
               </div>
 
               <div class="console-field">
-                <label class="console-label hud-pixel" for="cmp-tag">TAG</label>
-                <select id="cmp-tag" class="console-select">
+                <label class="console-label hud-pixel" for="cmp-tag">TAG (PRESET OR CUSTOM)</label>
+                <input
+                  id="cmp-tag"
+                  type="text"
+                  maxlength="24"
+                  list="cmp-tag-presets"
+                  class="console-input"
+                  style="text-transform: uppercase;"
+                  required
+                  value="${escapeText(composer.tag)}"
+                  placeholder="WEBSITE, BACKEND, TOOL..."
+                />
+                <datalist id="cmp-tag-presets">
                   ${tags
-                    .map(
-                      (t) =>
-                        `<option value="${t}" ${composer.tag === t ? 'selected' : ''}>${t}</option>`,
-                    )
+                    .map((t) => `<option value="${escapeText(t)}"></option>`)
                     .join('')}
-                </select>
+                </datalist>
               </div>
             </div>
           </div>
@@ -593,7 +657,7 @@ export function renderConsoleView(
               />
             </div>
             <span class="upload-dropzone__hint hud-pixel" id="cmp-upload-status">
-              DRAG &amp; DROP IMAGE HERE TO TRANSCODE TO WEBP &amp; INSERT MARKDOWN
+              DRAG &amp; DROP IMAGE HERE TO TRANSCODE TO WEBP &amp; AUTO-GROUP TO THIS POST ALBUM
             </span>
           </div>
 
@@ -647,7 +711,7 @@ export function renderConsoleView(
     const titleEl = body.querySelector<HTMLInputElement>('#cmp-title')!;
     const slugEl = body.querySelector<HTMLInputElement>('#cmp-slug')!;
     const bucketEl = body.querySelector<HTMLSelectElement>('#cmp-bucket')!;
-    const tagEl = body.querySelector<HTMLSelectElement>('#cmp-tag')!;
+    const tagEl = body.querySelector<HTMLInputElement>('#cmp-tag')!;
     const summaryEl = body.querySelector<HTMLInputElement>('#cmp-summary')!;
     const summaryCountEl = body.querySelector<HTMLElement>('#cmp-summary-count')!;
     const draftEl = body.querySelector<HTMLInputElement>('#cmp-draft')!;
@@ -666,7 +730,7 @@ export function renderConsoleView(
     let hydrateTimer: number | null = null;
 
     const refreshPreview = (): void => {
-      prevTagEl.textContent = `[${composer.tag}]`;
+      prevTagEl.textContent = `[${composer.tag.trim() || 'TAG'}]`;
       const heading = escapeText(composer.title || 'UNTITLED DISPATCH');
       const sum = escapeText(composer.summary || 'Summary preview...');
       previewEl.innerHTML = `
@@ -708,10 +772,12 @@ export function renderConsoleView(
       refreshPreview();
     });
 
-    tagEl.addEventListener('change', () => {
-      composer.tag = tagEl.value as EntryTag;
+    const syncTagInput = (): void => {
+      composer.tag = tagEl.value.toUpperCase();
       refreshPreview();
-    });
+    };
+    tagEl.addEventListener('input', syncTagInput);
+    tagEl.addEventListener('change', syncTagInput);
 
     summaryEl.addEventListener('input', () => {
       composer.summary = summaryEl.value;
@@ -779,7 +845,9 @@ export function renderConsoleView(
       uploadStatusEl.textContent = `UPLOADING & TRANSCODING "${file.name.toUpperCase()}"...`;
 
       try {
-        const uploaded = await adminUploadMedia(file, slot, cap, hover);
+        const uploaded = await adminUploadMedia(file, slot, cap, hover, {
+          entry_id: composer.editingId ?? null,
+        });
         insertMarkdownSnippet(uploaded.caption, uploaded.url);
         uploadCaptionEl.value = '';
         uploadHoverEl.value = '';
@@ -845,7 +913,7 @@ export function renderConsoleView(
             slug: composer.slug.trim(),
             title: composer.title.trim(),
             bucket: composer.bucket,
-            tag: composer.tag,
+            tag: composer.tag.trim().toUpperCase(),
             summary: composer.summary.trim(),
             body_md: composer.body_md,
             cover_url: composer.cover_url.trim() || null,
@@ -858,6 +926,8 @@ export function renderConsoleView(
             : await adminCreateEntry(payload);
 
           composer.editingId = saved.id;
+          composer.tag = saved.tag;
+          mergeKnownTags([saved.tag]);
           await ctx.onDataMutated();
 
           bannerMsg = {
@@ -882,10 +952,16 @@ export function renderConsoleView(
   };
 
   const renderMediaTab = async (body: HTMLElement): Promise<void> => {
-    body.innerHTML = `<p class="copy-block copy-muted">Loading media inventory...</p>`;
+    body.innerHTML = `<p class="copy-block copy-muted">Loading media &amp; album inventory...</p>`;
     let items: OpticItem[];
+    let albums: AlbumItem[];
+    let entries: Entry[];
     try {
-      items = await adminListMedia();
+      [items, albums, entries] = await Promise.all([
+        adminListMedia(),
+        adminListAlbums(),
+        adminListEntries(),
+      ]);
     } catch (err) {
       body.innerHTML = `<div class="console-status-msg console-status-msg--err hud-pixel"><span>▪ ${escapeText(
         err instanceof Error ? err.message : 'Failed to load media',
@@ -893,7 +969,52 @@ export function renderConsoleView(
       return;
     }
 
+    const filteredItems = items.filter((item) => {
+      if (mediaFilterGroup === 'ALL') return true;
+      if (mediaFilterGroup === 'UNFILED') return !item.album_id && !item.entry_id;
+      if (mediaFilterGroup.startsWith('album:')) {
+        return item.album_id === mediaFilterGroup.slice('album:'.length);
+      }
+      if (mediaFilterGroup.startsWith('entry:')) {
+        return item.entry_id === mediaFilterGroup.slice('entry:'.length);
+      }
+      return true;
+    });
+
     body.innerHTML = `
+      <div class="console-albums-box bevel-recessed">
+        <div class="console-label-row">
+          <span class="console-label hud-pixel">CUSTOM OPTICS ALBUMS (${String(albums.length).padStart(2, '0')})</span>
+          <span class="console-label hud-pixel">POST IMAGES AUTO-GROUP BY ENTRY</span>
+        </div>
+
+        <form id="album-create-form" class="console-albums-form">
+          <input id="album-new-title" type="text" maxlength="80" class="console-input" style="padding: 4px 7px;" placeholder="New album title (e.g. Jakarta Night Walk)" required />
+          <input id="album-new-desc" type="text" maxlength="240" class="console-input" style="padding: 4px 7px;" placeholder="Short description (optional)" />
+          <button type="submit" class="action-btn hud-pixel">
+            <span class="action-btn__accent">+</span>
+            <span>NEW ALBUM</span>
+          </button>
+        </form>
+
+        ${
+          albums.length > 0
+            ? `<div class="console-album-chips">
+                ${albums
+                  .map(
+                    (a) => `
+                      <div class="console-album-chip bevel-raised hud-pixel">
+                        <span>[ALBUM] ${escapeText(a.title)} (${String(a.media_count).padStart(2, '0')})</span>
+                        <button type="button" class="console-album-chip__del js-del-album" data-album-id="${escapeText(a.id)}" title="Delete album (photos become unfiled)">X</button>
+                      </div>
+                    `,
+                  )
+                  .join('')}
+              </div>`
+            : `<span class="console-label hud-pixel">NO CUSTOM ALBUMS YET — CREATE ONE ABOVE OR LINK IMAGES IN POSTS</span>`
+        }
+      </div>
+
       <div class="upload-dropzone" id="media-dropzone" style="margin-bottom: 12px;">
         <div class="upload-dropzone__bar">
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -903,8 +1024,11 @@ export function renderConsoleView(
               <option value="seam-thumb">seam-thumb (216x124 &lt;= 22KB)</option>
               <option value="right-wing">right-wing (420px &lt;= 90KB)</option>
             </select>
-            <input id="media-caption" type="text" class="console-input" style="width: 175px; padding: 4px 7px;" placeholder="Photo name (e.g. JKT SKYLINE)" />
-            <input id="media-hover" type="text" class="console-input" style="width: 175px; padding: 4px 7px;" placeholder="Hover HUD text (optional)" />
+            <select id="media-group" class="console-select" style="width: auto; max-width: 230px; padding: 4px 7px; font-size: 10px;">
+              ${buildGroupSelectOptions('', albums, entries)}
+            </select>
+            <input id="media-caption" type="text" class="console-input" style="width: 165px; padding: 4px 7px;" placeholder="Photo name (e.g. JKT SKYLINE)" />
+            <input id="media-hover" type="text" class="console-input" style="width: 165px; padding: 4px 7px;" placeholder="Hover HUD text (optional)" />
           </div>
           <button type="button" class="action-btn hud-pixel" id="btn-media-upload">
             <span class="action-btn__accent">+</span>
@@ -917,24 +1041,105 @@ export function renderConsoleView(
         </span>
       </div>
 
+      <div class="console-media-toolbar bevel-recessed">
+        <span class="console-label hud-pixel">FILTER PHOTOS (${String(filteredItems.length).padStart(2, '0')} / ${String(items.length).padStart(2, '0')})</span>
+        <select id="media-filter-group" class="console-select" style="width: auto; max-width: 280px; padding: 4px 7px; font-size: 10px;">
+          <option value="ALL" ${mediaFilterGroup === 'ALL' ? 'selected' : ''}>ALL MEDIA</option>
+          <option value="UNFILED" ${mediaFilterGroup === 'UNFILED' ? 'selected' : ''}>UNFILED ONLY</option>
+          ${albums
+            .map((a) => {
+              const val = `album:${a.id}`;
+              return `<option value="${escapeText(val)}" ${mediaFilterGroup === val ? 'selected' : ''}>[ALBUM] ${escapeText(a.title)}</option>`;
+            })
+            .join('')}
+          ${entries
+            .map((e) => {
+              const val = `entry:${e.id}`;
+              return `<option value="${escapeText(val)}" ${mediaFilterGroup === val ? 'selected' : ''}>[POST] ${escapeText(e.title)}</option>`;
+            })
+            .join('')}
+        </select>
+      </div>
+
       <div class="console-media-grid" id="console-media-grid"></div>
     `;
 
+    body.querySelector<HTMLFormElement>('#album-create-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ctx.onPlayClickSfx();
+      const titleInput = body.querySelector<HTMLInputElement>('#album-new-title')!;
+      const descInput = body.querySelector<HTMLInputElement>('#album-new-desc')!;
+      try {
+        const created = await adminCreateAlbum({
+          title: titleInput.value.trim(),
+          description: descInput.value.trim(),
+        });
+        await ctx.onDataMutated();
+        mediaFilterGroup = `album:${created.id}`;
+        bannerMsg = {
+          text: `CREATED ALBUM "${created.title.toUpperCase()}"`,
+          isError: false,
+        };
+        await renderStudio();
+      } catch (err) {
+        bannerMsg = {
+          text: err instanceof Error ? err.message : 'Failed to create album',
+          isError: true,
+        };
+        await renderStudio();
+      }
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('.js-del-album').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        ctx.onPlayClickSfx();
+        const id = btn.dataset.albumId;
+        if (!id) return;
+        try {
+          await adminDeleteAlbum(id);
+          await ctx.onDataMutated();
+          if (mediaFilterGroup === `album:${id}`) {
+            mediaFilterGroup = 'ALL';
+          }
+          bannerMsg = { text: 'ALBUM REMOVED (PHOTOS KEPT AS UNFILED)', isError: false };
+          await renderStudio();
+        } catch (err) {
+          bannerMsg = {
+            text: err instanceof Error ? err.message : 'Delete album failed',
+            isError: true,
+          };
+          await renderStudio();
+        }
+      });
+    });
+
+    body.querySelector<HTMLSelectElement>('#media-filter-group')?.addEventListener('change', (e) => {
+      ctx.onPlayClickSfx();
+      mediaFilterGroup = (e.target as HTMLSelectElement).value;
+      void renderStudio();
+    });
+
     const dropEl = body.querySelector<HTMLElement>('#media-dropzone')!;
     const slotEl = body.querySelector<HTMLSelectElement>('#media-slot')!;
+    const groupEl = body.querySelector<HTMLSelectElement>('#media-group')!;
     const captionEl = body.querySelector<HTMLInputElement>('#media-caption')!;
     const hoverEl = body.querySelector<HTMLInputElement>('#media-hover')!;
     const statusEl = body.querySelector<HTMLElement>('#media-upload-status')!;
     const fileInput = body.querySelector<HTMLInputElement>('#media-file-input')!;
     const gridEl = body.querySelector<HTMLElement>('#console-media-grid')!;
 
+    if (mediaFilterGroup.startsWith('album:') || mediaFilterGroup.startsWith('entry:')) {
+      groupEl.value = mediaFilterGroup;
+    }
+
     const uploadMediaFile = async (file: File): Promise<void> => {
       const slot = slotEl.value as MediaSlotValue;
       const cap = captionEl.value.trim() || 'ARCHIVAL OPTIC';
       const hover = hoverEl.value.trim();
+      const group = parseGroupValue(groupEl.value);
       statusEl.textContent = `TRANSCODING "${file.name.toUpperCase()}"...`;
       try {
-        const created = await adminUploadMedia(file, slot, cap, hover);
+        const created = await adminUploadMedia(file, slot, cap, hover, group);
         await ctx.onDataMutated();
         bannerMsg = {
           text: `UPLOADED "${created.caption.toUpperCase()}" [${created.slot.toUpperCase()}]`,
@@ -974,8 +1179,8 @@ export function renderConsoleView(
       if (f) void uploadMediaFile(f);
     });
 
-    if (items.length === 0) {
-      gridEl.innerHTML = `<p class="copy-block copy-muted">No uploaded WebP assets in cms-api/uploads yet.</p>`;
+    if (filteredItems.length === 0) {
+      gridEl.innerHTML = `<p class="copy-block copy-muted">No uploaded WebP assets match this filter yet.</p>`;
       return;
     }
 
@@ -986,9 +1191,15 @@ export function renderConsoleView(
       'right-wing',
     ];
 
-    items.forEach((item) => {
+    filteredItems.forEach((item) => {
       const card = document.createElement('div');
       card.className = 'console-media-card bevel-raised';
+
+      const currentGroupVal = item.album_id
+        ? `album:${item.album_id}`
+        : item.entry_id
+          ? `entry:${item.entry_id}`
+          : '';
 
       const vp = document.createElement('div');
       vp.className = 'console-media-card__vp bevel-recessed';
@@ -999,7 +1210,11 @@ export function renderConsoleView(
           width: 300,
           height: 165,
           pixelStep: 0.6,
-          label: item.slot.toUpperCase(),
+          label: item.album_title
+            ? item.album_title.toUpperCase()
+            : item.entry_title
+              ? item.entry_title.toUpperCase()
+              : item.slot.toUpperCase(),
           coords: item.location,
           filter: ctx.opticsFilter,
         }),
@@ -1022,6 +1237,9 @@ export function renderConsoleView(
           value="${escapeText(item.hover_text ?? '')}"
           placeholder="Hover HUD text (e.g. JKT ▪ 18:14 WIB)"
         />
+        <select class="console-select js-edit-group" style="padding: 4px 6px; font-size: 10px;">
+          ${buildGroupSelectOptions(currentGroupVal, albums, entries)}
+        </select>
         <div class="console-media-card__actions">
           <select class="console-select js-edit-slot" style="width: auto; padding: 3px 6px; font-size: 10px;">
             ${slots
@@ -1041,15 +1259,19 @@ export function renderConsoleView(
 
       const editCapEl = editBox.querySelector<HTMLInputElement>('.js-edit-caption')!;
       const editHoverEl = editBox.querySelector<HTMLInputElement>('.js-edit-hover')!;
+      const editGroupEl = editBox.querySelector<HTMLSelectElement>('.js-edit-group')!;
       const editSlotEl = editBox.querySelector<HTMLSelectElement>('.js-edit-slot')!;
 
       editBox.querySelector('.js-save')?.addEventListener('click', async () => {
         ctx.onPlayClickSfx();
+        const group = parseGroupValue(editGroupEl.value);
         try {
           const updated = await adminUpdateMedia(item.id, {
             slot: editSlotEl.value as MediaSlotValue,
             caption: editCapEl.value.trim() || 'ARCHIVAL OPTIC',
             hover_text: editHoverEl.value.trim(),
+            album_id: group.album_id,
+            entry_id: group.entry_id,
           });
           await ctx.onDataMutated();
           bannerMsg = {

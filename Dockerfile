@@ -1,25 +1,30 @@
 # Multi-stage Dockerfile for cms-api (single-binary Rust + SQLite WAL + WebP)
-FROM rust:1.86-bookworm AS api-builder
+FROM rust:1-bookworm AS api-builder
 
 WORKDIR /build
 COPY cms-api/Cargo.toml cms-api/Cargo.lock ./
 COPY cms-api/migrations ./migrations
 COPY cms-api/src ./src
 
-RUN cargo build --release --locked
+RUN cargo build --release --locked \
+  && strip /build/target/release/cms-api
 
 FROM debian:bookworm-slim AS runtime
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates sqlite3 \
   && rm -rf /var/lib/apt/lists/* \
-  && useradd --system --home /data --shell /usr/sbin/nologin cms
+  && groupadd --system --gid 10001 cms \
+  && useradd --system --uid 10001 --gid 10001 --home /data --shell /usr/sbin/nologin cms
 
 WORKDIR /data
 COPY --from=api-builder /build/target/release/cms-api /usr/local/bin/cms-api
 
-RUN mkdir -p /data/uploads && chown -R cms:cms /data
-USER cms
+RUN chmod 755 /usr/local/bin/cms-api \
+  && mkdir -p /data/uploads \
+  && chown -R 10001:10001 /data
+
+USER 10001:10001
 
 ENV BIND_ADDR=0.0.0.0:8080 \
     DATABASE_PATH=/data/cms.db \
@@ -29,4 +34,7 @@ ENV BIND_ADDR=0.0.0.0:8080 \
 EXPOSE 8080
 VOLUME ["/data"]
 
-CMD ["cms-api"]
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["/usr/local/bin/cms-api", "--healthcheck", "127.0.0.1:8080"]
+
+CMD ["/usr/local/bin/cms-api"]

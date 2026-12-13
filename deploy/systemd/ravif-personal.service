@@ -1,0 +1,16 @@
+[Unit]
+Description=Superposeur Archival Console (Docker Compose Stack)
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Update WorkingDirectory to your actual clone path on Azure VPS
+WorkingDirectory=/opt/ravif-personal
+ExecStart=/usr/bin/docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+ExecStop=/usr/bin/docker compose -f deploy/docker-compose.yml --env-file deploy/.env down
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

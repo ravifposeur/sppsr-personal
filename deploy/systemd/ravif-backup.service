@@ -1,0 +1,10 @@
+[Unit]
+Description=Superposeur Online SQLite WAL & Uploads Backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# Update WorkingDirectory and ExecStart path to match your Azure VPS clone path
+WorkingDirectory=/opt/ravif-personal
+ExecStart=/opt/ravif-personal/scripts/backup-sqlite.sh --docker ravif-cms-api /opt/ravif-personal/backups 14 --with-uploads

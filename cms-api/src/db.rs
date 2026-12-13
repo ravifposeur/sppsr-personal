@@ -169,6 +169,15 @@ impl Database {
         }
     }
 
+    pub fn checkpoint(&self) -> Result<(), DbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?;
+        Ok(())
+    }
+
     pub fn list_published_entries(
         &self,
         bucket: Option<&str>,

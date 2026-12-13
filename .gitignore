@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+deploy/.env
+backups/
+*.db
+*.db-wal
+*.db-shm
+frontend/node_modules/
+frontend/dist/
+cms-api/target/
+cms-api/uploads/*.webp
+.DS_Store
+Thumbs.db

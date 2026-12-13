@@ -1,0 +1,17 @@
+.git
+.agents
+refs
+legacy-proto
+docs
+backups
+frontend/node_modules
+frontend/dist
+cms-api/target
+cms-api/uploads
+*.db
+*.db-wal
+*.db-shm
+.env
+**/.env
+deploy/.env
+src

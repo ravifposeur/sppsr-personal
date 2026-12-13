@@ -48,5 +48,3 @@ CREATE INDEX IF NOT EXISTS idx_entries_pub ON entries (draft, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_entries_bucket_tag ON entries (bucket, tag);
 CREATE INDEX IF NOT EXISTS idx_revisions_entry ON revisions (entry_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_media_slot ON media (slot, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_media_album ON media (album_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_media_entry ON media (entry_id, created_at DESC);

@@ -1060,9 +1060,36 @@ async fn custom_tags_and_legacy_check_migration() {
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE revisions (
+                    id TEXT PRIMARY KEY,
+                    entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                    title TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    body_md TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE media (
+                    id TEXT PRIMARY KEY,
+                    filename TEXT NOT NULL UNIQUE,
+                    slot TEXT NOT NULL CHECK (slot IN ('right-wing', 'seam-thumb', 'article-figure', 'optics-gallery')),
+                    width INTEGER NOT NULL,
+                    height INTEGER NOT NULL,
+                    size_bytes INTEGER NOT NULL,
+                    caption TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL
+                );
                 INSERT INTO entries VALUES (
                     'ent-legacy', 'legacy-item', 'Legacy Item', 'projects', 'SYSTEMS',
-                    'Legacy summary', 'Body', NULL, 0, 0, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+                    'Legacy summary', '![Shot](/uploads/legacy-shot.webp)', NULL, 0, 0,
+                    '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+                );
+                INSERT INTO revisions VALUES (
+                    'rev-legacy', 'ent-legacy', 'Legacy Item', 'Legacy summary',
+                    '![Shot](/uploads/legacy-shot.webp)', '2026-01-01T00:00:00Z'
+                );
+                INSERT INTO media VALUES (
+                    'med-legacy', 'legacy-shot.webp', 'article-figure', 640, 480, 12345,
+                    'LEGACY SHOT', '2026-01-01T00:00:00Z'
                 );
                 ",
             )
@@ -1070,6 +1097,14 @@ async fn custom_tags_and_legacy_check_migration() {
     }
 
     let migrated_db = cms_api::db::Database::open(&legacy_db_path).expect("migrate legacy db");
+    let migrated_media = migrated_db.list_media(true).unwrap();
+    assert_eq!(migrated_media.len(), 1);
+    assert_eq!(migrated_media[0].entry_id.as_deref(), Some("ent-legacy"));
+    let legacy_detail = migrated_db
+        .get_published_entry_by_slug("legacy-item")
+        .unwrap()
+        .expect("legacy entry preserved");
+    assert_eq!(legacy_detail.revisions.len(), 1);
     let created_custom = migrated_db
         .create_entry(&cms_api::db::EntryPayload {
             slug: "portfolio-site".to_string(),

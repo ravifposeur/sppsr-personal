@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-optics="steel" data-motion="on" data-audio="off">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SUPERPOSEUR ▪ ARCHIVAL CONSOLE</title>
+    <link rel="icon" type="image/png" href="/brand/icon.png" />
+  </head>
+  <body>
+    <!-- Global SVG 1-Bit Alpha Threshold Filter (#xp-crisp) — reserved for >= 18px bold display only -->
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      style="position: absolute; width: 0; height: 0; overflow: hidden"
+      aria-hidden="true"
+    >
+      <defs>
+        <filter id="xp-crisp">
+          <feComponentTransfer>
+            <feFuncA type="discrete" tableValues="0 1" />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+    </svg>
+
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

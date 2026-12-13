@@ -1,0 +1,226 @@
+/* ==========================================================================
+   PASS 7: NARROW-VIEWPORT FALLBACK (< 1120PX & < 860PX)
+   Preserves 0px corner radius, 1px bevel buffers, and horizontal optic wing
+   ========================================================================== */
+
+@media (max-width: 1120px) {
+  .app-viewport {
+    padding: 14px 12px 36px;
+  }
+
+  .chassis-frame {
+    width: 100%;
+    max-width: var(--chassis-width);
+  }
+
+  .main-split {
+    grid-template-columns: minmax(0, 73%) var(--divider-width) minmax(0, 27%);
+  }
+
+  .overhang-module {
+    right: calc(27% + 12px);
+    max-width: calc(73% - 20px);
+  }
+
+  .updates-float {
+    left: auto;
+    right: 8px;
+    top: 72px;
+  }
+
+  .updates-float::before {
+    display: none;
+  }
+
+  .updates-edge-tab {
+    left: auto;
+    right: 0;
+    top: 88px;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-viewport {
+    padding: 8px 8px 24px;
+  }
+
+  .app-viewport::before,
+  .app-viewport::after {
+    display: none;
+  }
+
+  .bezel-louver-band {
+    grid-template-columns: 58px 1fr auto;
+  }
+
+  .telemetry-bar {
+    height: auto;
+    min-height: 28px;
+    padding: 6px 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .telemetry-left,
+  .telemetry-right {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Collapse 73/6/27 vertical split into stacked stage + horizontal optic strip */
+  .main-split {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .stage-header-shell {
+    min-height: 0;
+    padding: 0 10px 14px 0;
+  }
+
+  .header-diagonal-facet {
+    display: none;
+  }
+
+  .header-nav-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .trapezoid-nav {
+    flex-wrap: wrap;
+    padding: 0 8px;
+  }
+
+  .header-hero {
+    padding: 14px 12px 0;
+  }
+
+  .header-title {
+    font-size: 28px;
+  }
+
+  .seam-strip-zone {
+    margin-top: 8px;
+    margin-bottom: 8px;
+    padding: 0 8px;
+    justify-content: flex-start;
+  }
+
+  .seam-thumbs {
+    flex-wrap: wrap;
+  }
+
+  .seam-thumb-frame {
+    width: 102px;
+    height: 58px;
+  }
+
+  .stage-viewport-wrap {
+    padding: 0 8px 10px;
+  }
+
+  .primary-pane {
+    padding: 14px 12px 16px;
+  }
+
+  /* Horizontal 6px grooved steel divider */
+  .center-divider {
+    width: 100%;
+    height: 6px;
+    background: linear-gradient(
+      to bottom,
+      var(--metal-groove) 0px,
+      var(--metal-groove) 1px,
+      var(--metal-hi) 1px,
+      var(--metal-hi) 2px,
+      var(--metal-mid) 2px,
+      var(--metal-mid) 4px,
+      var(--metal-dark) 4px,
+      var(--metal-dark) 5px,
+      var(--metal-groove) 5px,
+      var(--metal-groove) 6px
+    );
+  }
+
+  .center-divider::before,
+  .center-divider::after {
+    display: none;
+  }
+
+  /* Convert Right Vertical Wing into compact horizontal photo strip */
+  .right-wing {
+    padding: 6px;
+  }
+
+  .wing-photo-bay {
+    min-height: 0;
+    height: 190px;
+  }
+
+  /* Feature deck flows cleanly above footer without overlapping narrow text */
+  .overhang-module,
+  .overhang-module[data-minimized='true'] {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    margin: 8px 0 0;
+    bottom: auto;
+    right: auto;
+    filter: none;
+  }
+
+  .overhang-deck {
+    grid-template-columns: 1fr;
+  }
+
+  .pong-canvas {
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+  }
+
+  .optics-pair,
+  .composer-split,
+  .composer-row-2,
+  .console-media-grid,
+  .spec-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .console-post-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .updates-float {
+    position: fixed;
+    top: 56px;
+    right: 8px;
+    left: auto;
+    max-width: calc(100vw - 16px);
+  }
+
+  .updates-edge-tab {
+    position: fixed;
+    top: 96px;
+    right: 0;
+    left: auto;
+  }
+
+  .bottom-bezel {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .bottom-bezel__bar {
+    padding: 6px 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .bottom-bezel__notches {
+    display: none;
+  }
+}

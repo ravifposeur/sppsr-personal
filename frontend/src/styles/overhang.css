@@ -1,0 +1,409 @@
+/* ==========================================================================
+   PASS 4: 2ADVANCED FEATURE DECK (AUDIO DECK, SCOPE & PONG.EXE)
+   Seated flush above the bottom footer bezel at bottom-right of Left Stage
+   ========================================================================== */
+
+.overhang-module {
+  position: absolute;
+  bottom: 28px;
+  right: 294px;
+  width: 356px;
+  z-index: 25;
+  filter: drop-shadow(3px 3px 0 rgba(5, 8, 11, 0.88));
+}
+
+.overhang-cut {
+  padding: 1px;
+  background-color: var(--metal-cut);
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
+}
+
+.overhang-shell {
+  padding: 3px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-hi) 0%,
+    var(--metal-mid) 22%,
+    var(--metal-dark) 80%,
+    var(--metal-groove) 100%
+  );
+  border-top: 1px solid #88a7c4;
+  border-right: 1px solid var(--metal-groove);
+  border-bottom: 1px solid var(--metal-groove);
+  clip-path: polygon(13px 0, 100% 0, 100% 100%, 0 100%, 0 13px);
+}
+
+.overhang-core {
+  background-color: var(--chassis-base);
+  border-top: 1px solid var(--metal-cut);
+  border-left: 1px solid var(--metal-cut);
+  border-right: 1px solid var(--metal-hi);
+  border-bottom: 1px solid var(--metal-hi);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Overhang Top Header Rail: [MISC] Spotlight + Louvers + [GAME] + [X] */
+.overhang-bar {
+  height: 24px;
+  display: grid;
+  grid-template-columns: 1fr 34px auto auto;
+  align-items: stretch;
+  background-color: var(--metal-groove);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.overhang-spotlight {
+  min-width: 0;
+  padding: 0 8px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-right: 1px solid var(--metal-cut);
+}
+
+.overhang-spotlight:hover {
+  background: var(--steel-mid);
+}
+
+.overhang-spotlight__tag {
+  font-size: 8px;
+  line-height: 1;
+  color: var(--signal-accent);
+  flex-shrink: 0;
+}
+
+.overhang-spotlight__title {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--read-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overhang-bar__louvers {
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+}
+
+.overhang-bar__btn {
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--read-ink);
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+}
+
+.overhang-bar__btn:hover {
+  background: var(--steel-bright);
+  color: #eef6ff;
+}
+
+.overhang-bar__btn[data-active='true'] {
+  background: var(--signal-accent);
+  color: #0b1016;
+  text-shadow: none;
+}
+
+.overhang-bar__close {
+  width: 22px;
+  padding: 0;
+  border-right: 0;
+}
+
+/* ==========================================================================
+   EXPANDABLE PONG.EXE ARENA (280x170)
+   ========================================================================== */
+.overhang-pong {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background-color: var(--metal-dark);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.overhang-module[data-game='open'] .overhang-pong {
+  display: flex;
+}
+
+.pong-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 7px;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--read-ink);
+}
+
+.pong-hud__score {
+  color: var(--scope-trace);
+}
+
+.pong-hud__right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--read-muted);
+}
+
+.pong-reset-btn {
+  padding: 2px 5px 1px;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--read-ink);
+  background-color: var(--metal-mid);
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.pong-reset-btn:hover {
+  background-color: var(--steel-bright);
+}
+
+.pong-well {
+  align-self: center;
+  padding: 2px;
+  background-color: var(--metal-groove);
+}
+
+.pong-canvas {
+  display: block;
+  width: 280px;
+  height: 170px;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+/* ==========================================================================
+   LOWER DECK: MINI AUDIO DECK (LEFT) + DUAL-MODE OSCILLOSCOPE (RIGHT)
+   ========================================================================== */
+.overhang-deck {
+  display: grid;
+  grid-template-columns: 1fr 164px;
+  gap: 8px;
+  padding: 8px;
+  background-color: var(--read-bg);
+}
+
+.audio-deck-pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.audio-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.deck-btn {
+  height: 20px;
+  min-width: 24px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--read-ink);
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.deck-btn:hover {
+  background: var(--steel-bright);
+  color: #edf5fc;
+}
+
+.deck-btn:active {
+  border-top: 1px solid var(--metal-cut);
+  border-left: 1px solid var(--metal-cut);
+  border-right: 1px solid var(--metal-hi);
+  border-bottom: 1px solid var(--metal-hi);
+}
+
+.deck-btn[data-active='true'] {
+  background: var(--steel-bright);
+  border-top: 1px solid var(--signal-accent);
+  color: #ffffff;
+}
+
+.audio-state-pill {
+  margin-left: auto;
+  padding: 2px 5px 1px;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--read-muted);
+  background-color: var(--metal-groove);
+  border: 1px solid var(--metal-mid);
+}
+
+.audio-state-pill[data-live='true'] {
+  color: var(--scope-trace);
+  border-color: var(--metal-hi);
+}
+
+.track-ticker-well {
+  padding: 5px 7px;
+  background-color: var(--metal-groove);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.track-ticker-text {
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--read-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.misc-cycle-btn {
+  font-size: 8px;
+  line-height: 1;
+  color: var(--signal-accent);
+  padding: 1px 3px;
+  flex-shrink: 0;
+}
+
+.misc-cycle-btn:hover {
+  color: #ffffff;
+}
+
+/* Oscilloscope Column */
+.scope-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.scope-well {
+  padding: 2px;
+  background-color: #080e14;
+}
+
+.scope-canvas {
+  display: block;
+  width: 156px;
+  height: 38px;
+  image-rendering: pixelated;
+}
+
+.scope-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.spike-btn {
+  padding: 3px 6px 2px;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #ff9c73;
+  background-color: var(--metal-groove);
+  border-top: 1px solid var(--signal-accent);
+  border-left: 1px solid var(--signal-accent);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.spike-btn:hover {
+  background-color: var(--signal-accent);
+  color: #0b1016;
+  text-shadow: none;
+}
+
+.scope-status {
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--read-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   MINIMIZED DOCKED LATCH
+   ========================================================================== */
+.overhang-minimized {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 14px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+  outline: 1px solid var(--metal-cut);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+}
+
+.overhang-minimized__label {
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--read-ink);
+  margin-right: 6px;
+}
+
+.overhang-module[data-minimized='true'] .overhang-cut {
+  display: none;
+}
+
+.overhang-module[data-minimized='true'] .overhang-minimized {
+  display: inline-flex;
+}
+
+.overhang-module[data-minimized='true'] {
+  width: auto;
+  bottom: 28px;
+}

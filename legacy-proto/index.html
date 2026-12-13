@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARCHIVE | Personal Index &amp; Systems Log</title>
+
+  <!-- Authentic Early-2000s Display & Pixel Micro Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       2001-2003 ARCHIVAL CONSOLE — CORE TOKENS & ZERO BORDER-RADIUS MANDATE
+       ========================================================================== */
+    :root {
+      --bg-outer: #0c1218;
+      --bg-chassis: #121a23;
+      --bg-panel: #16202b;
+      --bg-recessed: #0b1117;
+      --bg-reading: #131c26;
+
+      --steel-dark: #1d2b38;
+      --steel-mid: #2b3f52;
+      --steel-ridge: #405b73;
+      --steel-light: #6a859c;
+      --steel-bright: #95b5cf;
+
+      --ice-accent: #b8dcfa;
+      --text-body: #cad5df;
+      --text-muted: #8499ac;
+      --text-dim: #556a7d;
+      --amber: #d9b25f;
+
+      --groove-dark: #090e14;
+      --bevel-hl: #6a859c;
+      --bevel-hl-soft: rgba(138, 178, 212, 0.32);
+      --bevel-sh: rgba(0, 0, 0, 0.85);
+
+      /* Procedural Bitmap Textures injected by JS on init */
+      --tex-outer: none;
+      --tex-reading: none;
+      --tex-metal: none;
+      --tex-dither: none;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-outer);
+      color: var(--text-body);
+      font-family: Verdana, Tahoma, "MS Sans Serif", Geneva, sans-serif;
+      font-size: 11.5px;
+      line-height: 1.55;
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: grayscale;
+      font-smooth: never;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Textured Outer Gunmetal Chassis */
+    body {
+      background-image: var(--tex-outer);
+      background-repeat: repeat;
+      image-rendering: pixelated;
+      padding: 14px 10px 26px;
+    }
+
+    /* Toggleable CRT / Bitmap Texture Overlay Off Mode */
+    body.crt-tex-off .crt-global-overlay,
+    body.crt-tex-off .scanline-overlay,
+    body.crt-tex-off .dither-strip {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    .crt-global-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9998;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.12) 2px,
+        rgba(0, 0, 0, 0.12) 3px
+      );
+      opacity: 0.55;
+      transition: opacity 100ms steps(2);
+    }
+
+    /* Typography Utility Classes */
+    .font-pixel {
+      font-family: 'Silkscreen', Tahoma, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      -webkit-font-smoothing: none;
+      font-smooth: never;
+    }
+    .font-ui {
+      font-family: Tahoma, Verdana, "MS Sans Serif", sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .font-display {
+      font-family: 'Barlow Condensed', Impact, "Arial Narrow", sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-shadow: 1px 1px 0 #070c12;
+    }
+    .font-code {
+      font-family: "Lucida Console", "Courier New", monospace;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       2002 PIXEL TRANSITION BUFFERS & TEXTURED SURFACES
+       ========================================================================== */
+    .bevel-box {
+      background-color: var(--bg-panel);
+      background-image: var(--tex-reading);
+      background-repeat: repeat;
+      border: 1px solid var(--groove-dark);
+      box-shadow:
+        inset 1px 1px 0 var(--bevel-hl-soft),
+        inset -1px -1px 0 var(--bevel-sh);
+    }
+
+    .recessed-slot {
+      background-color: var(--bg-recessed);
+      background-image: var(--tex-reading);
+      background-repeat: repeat;
+      border-top: 1px solid #05080c;
+      border-left: 1px solid #05080c;
+      border-right: 1px solid #3c5368;
+      border-bottom: 1px solid #3c5368;
+      box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.85);
+    }
+
+    /* Double-bevel chassis module with 2px channel groove */
+    .module-frame {
+      background-color: #0d141c;
+      border: 1px solid var(--groove-dark);
+      padding: 2px;
+      box-shadow:
+        inset 1px 1px 0 rgba(120, 158, 190, 0.22),
+        inset -1px -1px 0 rgba(0, 0, 0, 0.9);
+    }
+    .module-inner {
+      background-color: var(--bg-reading);
+      background-image: var(--tex-reading);
+      background-repeat: repeat;
+      border: 1px solid #2a3e51;
+      box-shadow:
+        inset 1px 1px 0 rgba(145, 185, 220, 0.24),
+        inset -1px -1px 0 rgba(0, 0, 0, 0.82);
+    }
+
+    /* Stepped Metallic Header Bar + Procedural Brushed Texture */
+    .metal-bar {
+      background-color: #223445;
+      background-image:
+        var(--tex-metal),
+        linear-gradient(
+          180deg,
+          #354e66 0%, #354e66 25%,
+          #283d51 25%, #283d51 50%,
+          #1e2f40 50%, #1e2f40 75%,
+          #162330 75%, #162330 100%
+        );
+      border-bottom: 1px solid var(--groove-dark);
+      box-shadow:
+        inset 1px 1px 0 rgba(178, 212, 240, 0.42),
+        inset -1px -1px 0 rgba(0, 0, 0, 0.72);
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 4x4 Bayer Dithered Transition Strip */
+    .dither-strip {
+      height: 6px;
+      width: 100%;
+      background-color: #0e161f;
+      background-image: var(--tex-dither);
+      background-repeat: repeat;
+      image-rendering: pixelated;
+      border-top: 1px solid #060a0f;
+      border-bottom: 1px solid #30475c;
+    }
+
+    /* 1px Dotted Divider */
+    .dotted-divider {
+      height: 1px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        90deg,
+        #4e6d89 0px,
+        #4e6d89 2px,
+        transparent 2px,
+        transparent 4px
+      );
+      margin: 8px 0;
+    }
+
+    /* Crisp Hardware Button */
+    .hw-btn {
+      appearance: none;
+      cursor: pointer;
+      font-family: Tahoma, Verdana, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #dbe8f4;
+      background-image:
+        var(--tex-metal),
+        linear-gradient(
+          180deg,
+          #36516a 0%, #36516a 35%,
+          #263b4f 35%, #263b4f 70%,
+          #1b2b3b 70%, #1b2b3b 100%
+        );
+      border: 1px solid var(--groove-dark);
+      box-shadow:
+        inset 1px 1px 0 var(--bevel-hl),
+        inset -1px -1px 0 var(--bevel-sh);
+      padding: 4px 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      user-select: none;
+      transition: background 60ms steps(2), color 60ms steps(2);
+    }
+    .hw-btn:hover {
+      color: #ffffff;
+      background-image:
+        var(--tex-metal),
+        linear-gradient(
+          180deg,
+          #466887 0%, #466887 35%,
+          #334f69 35%, #334f69 70%,
+          #253a4f 70%, #253a4f 100%
+        );
+    }
+    .hw-btn:active, .hw-btn.active {
+      background: #0e161f;
+      color: var(--ice-accent);
+      box-shadow:
+        inset 1px 1px 0 rgba(0, 0, 0, 0.92),
+        inset -1px -1px 0 rgba(120, 158, 190, 0.35);
+      transform: translateY(1px);
+    }
+    .hw-btn-amber {
+      color: var(--amber);
+    }
+
+    /* Classic Windows 2000 / Steam 2004 Bevelled Scrollbars */
+    ::-webkit-scrollbar {
+      width: 14px;
+      height: 14px;
+    }
+    ::-webkit-scrollbar-track {
+      background-color: #0b1117;
+      background-image: var(--tex-dither);
+      border-left: 1px solid #05080c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(90deg, #3c566e 0%, #2c4155 55%, #203142 100%);
+      border: 1px solid #060a0f;
+      box-shadow:
+        inset 1px 1px 0 #7fa0bc,
+        inset -1px -1px 0 #090e14;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #496987;
+    }
+    ::-webkit-scrollbar-button {
+      background: #283c4f;
+      border: 1px solid #060a0f;
+      box-shadow: inset 1px 1px 0 #6a859c;
+      height: 12px;
+      width: 12px;
+    }
+
+    /* ==========================================================================
+       FRAMED CONSOLE SHELL (1060px) WITH RECESSED METALLIC SIDE RAILS
+       ========================================================================== */
+    .console-wrapper {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 12px 1fr 12px;
+      background: #080d12;
+      border: 1px solid #04070a;
+      box-shadow:
+        0 0 0 1px #2e4357,
+        0 14px 36px rgba(0, 0, 0, 0.78);
+    }
+
+    .side-rail {
+      background-color: #16212c;
+      background-image:
+        repeating-linear-gradient(
+          180deg,
+          rgba(145, 185, 220, 0.14) 0px,
+          rgba(145, 185, 220, 0.14) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(90deg, #0d151d 0%, #243647 50%, #0d151d 100%);
+      border-right: 1px solid #060a0f;
+      border-left: 1px solid #060a0f;
+      position: relative;
+    }
+    .side-rail::before, .side-rail::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      width: 4px;
+      height: 18px;
+      background: #0a1016;
+      border: 1px solid #415a72;
+    }
+    .side-rail::before { top: 44px; }
+    .side-rail::after { bottom: 44px; }
+
+    .console-core {
+      display: flex;
+      flex-direction: column;
+      background: #0f1720;
+      min-width: 0;
+    }
+
+    /* ==========================================================================
+       TOP HEADER BAR & CHAMFERED TABS
+       ========================================================================== */
+    .top-bar {
+      background-color: #1a2735;
+      background-image:
+        var(--tex-metal),
+        linear-gradient(
+          180deg,
+          #293e52 0%, #293e52 33%,
+          #1e2e3e 33%, #1e2e3e 66%,
+          #14202c 66%, #14202c 100%
+        );
+      border-bottom: 1px solid var(--groove-dark);
+      box-shadow: inset 0 1px 0 rgba(175, 210, 240, 0.36);
+      padding: 6px 8px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-plate {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px;
+      background: #0b1117;
+      border-top: 1px solid #05080c;
+      border-left: 1px solid #05080c;
+      border-right: 1px solid #3c5368;
+      border-bottom: 1px solid #3c5368;
+    }
+
+    .brand-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      line-height: 0.95;
+      color: #e6f2fc;
+      letter-spacing: 0.08em;
+      text-shadow: 1px 1px 0 #05080c;
+    }
+
+    .brand-tagline {
+      font-family: Tahoma, Verdana, sans-serif;
+      font-size: 9px;
+      color: var(--steel-bright);
+      letter-spacing: 0.02em;
+    }
+
+    /* Slanted / Chamfered 2002 Navigation Tabs */
+    .nav-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .tab-shell {
+      padding: 1px;
+      background: #060a0f;
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+    }
+
+    .nav-tab {
+      appearance: none;
+      cursor: pointer;
+      border: none;
+      font-family: 'Silkscreen', Tahoma, sans-serif;
+      font-size: 9px;
+      color: #9cb3c7;
+      padding: 6px 12px 5px 10px;
+      clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+      background-image:
+        var(--tex-metal),
+        linear-gradient(
+          180deg,
+          #2a4054 0%, #2a4054 35%,
+          #1f3040 35%, #1f3040 70%,
+          #162330 70%, #162330 100%
+        );
+      box-shadow: inset 1px 1px 0 rgba(168, 206, 238, 0.34);
+      white-space: nowrap;
+      transition: color 60ms steps(2), background 60ms steps(2);
+    }
+
+    .nav-tab:hover {
+      color: #ffffff;
+      background-image:
+        var(--tex-metal),
+        linear-gradient(
+          180deg,
+          #3b5975 0%, #3b5975 35%,
+          #2c4359 35%, #2c4359 70%,
+          #203244 70%, #203244 100%
+        );
+    }
+
+    .nav-tab.active {
+      color: #ffffff;
+      background: #101922;
+      box-shadow:
+        inset 0 2px 0 var(--ice-accent),
+        inset 1px 0 0 rgba(184, 220, 250, 0.35);
+    }
+
+    /* Right Telemetry Box */
+    .telemetry-box {
+      padding: 4px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .telemetry-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      font-family: 'Silkscreen', Tahoma, sans-serif;
+      font-size: 8px;
+      color: var(--text-muted);
+    }
+    .mini-switch {
+      cursor: pointer;
+      font-family: 'Silkscreen', Tahoma, sans-serif;
+      font-size: 8px;
+      padding: 1px 5px;
+      background: #15212d;
+      color: var(--text-muted);
+      border: 1px solid #324a60;
+    }
+    .mini-switch.on {
+      background: #1f354a;
+      color: var(--ice-accent);
+      border-color: #6a859c;
+      box-shadow: inset 1px 1px 0 rgba(184, 220, 250, 0.35);
+    }
+
+    /* ==========================================================================
+       MAIN CONTENT AREA
+       ========================================================================== */
+    .main-stage {
+      padding: 8px;
+      background-color: #0e161f;
+      background-image: var(--tex-outer);
+      min-height: 590px;
+    }
+
+    .view-panel {
+      display: none;
+    }
+    .view-panel.active {
+      display: block;
+    }
+
+    /* ==========================================================================
+       HOME TAB: HERO VIEWPORT + 3 SELECTOR THUMBS + 3-COLUMN DECK
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 6px;
+    }
+
+    .hero-viewport {
+      position: relative;
+      height: 235px;
+      overflow: hidden;
+      background: #080d12;
+    }
+
+    .hero-strips {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+      height: 100%;
+      background: #05080c;
+    }
+
+    .hero-strip {
+      position: relative;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+    .hero-strip canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      filter: saturate(0.25) contrast(1.12) hue-rotate(185deg);
+      transition: filter 100ms steps(2);
+    }
+    .hero-strip:hover canvas {
+      filter: saturate(1.15) contrast(1.04) hue-rotate(0deg);
+    }
+
+    .scanline-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 1px,
+        rgba(5, 10, 16, 0.44) 1px,
+        rgba(5, 10, 16, 0.44) 2px
+      );
+      transition: opacity 80ms steps(2);
+    }
+    .hero-strip:hover .scanline-overlay,
+    .optics-card:hover .scanline-overlay {
+      opacity: 0.08;
+    }
+
+    .strip-badge {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      background: rgba(9, 14, 20, 0.86);
+      border: 1px solid #415a72;
+      padding: 1px 4px;
+      font-family: 'Silkscreen', Tahoma, sans-serif;
+      font-size: 8px;
+      color: var(--ice-accent);
+      pointer-events: none;
+    }
+
+    .hero-caption-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 12px 9px;
+      background: linear-gradient(
+        180deg,
+        rgba(9, 14, 20, 0) 0%,
+        rgba(9, 14, 20, 0.84) 35%,
+        rgba(9, 14, 20, 0.96) 100%
+      );
+      border-top: 1px solid rgba(130, 168, 202, 0.28);
+      pointer-events: none;
+    }
+
+    /* Right Hero Briefing Box + 3 Chamfered Selector Thumbs */
+    .briefing-pane {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 235px;
+      padding: 7px;
+    }
+
+    .selector-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .sel-thumb {
+      cursor: pointer;
+      position: relative;
+      height: 46px;
+      background: #090e14;
+      border: 1px solid #31475c;
+      clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+      overflow: hidden;
+    }
+    .sel-thumb canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      opacity: 0.72;
+    }
+    .sel-thumb.active {
+      border-color: var(--ice-accent);
+      box-shadow: inset 0 0 0 1px var(--ice-accent);
+    }
+    .sel-thumb.active canvas {
+      opacity: 1;
+    }
+    .sel-num {
+      position: absolute;
+      bottom: 2px;
+      right: 3px;
+      background: rgba(8, 13, 19, 0.9);
+      padding: 0 3px;
+      font-family: 'Silkscreen', Tahoma, sans-serif;
+      font-size: 8px;
+      color: var(--amber);
+    }
+
+    /* 3-Column Lower Deck */
+    .deck-3 {
+      display: grid;
+      grid-template-columns: 1.12fr 1fr 0.95fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .panel-pad {
+      padding: 8px;
+    }
+
+    /* Featured Build Card */
+    .build-mini {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 8px;
+      padding: 6px;
+      margin-bottom: 6px;
+    }
+    .build-mini:last-child { margin-bottom: 0; }
+    .mini-thumb {
+      width: 78px;
+      height: 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    .mini-thumb canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* Scrollable Recent Writing Box */
+    .scroll-list {
+      max-height: 274px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    .list-row {
+      cursor: pointer;
+      padding: 6px 7px;
+      margin-bottom: 4px;
+      background-color: #141e29;
+      background-image: var(--tex-reading);
+      border: 1px solid #090e14;
+      box-shadow: inset 1px 1px 0 rgba(138, 178, 212, 0.2);
+    }
+    .list-row:hover, .list-row.active {
+      background-color: #1d2e40;
+      border-color: #5d7c98;
+      box-shadow: inset 2px 0 0 var(--ice-accent);
+    }
+    .list-meta {
+      font-family: 'Silkscreen', Tahoma, sans-serif;
+      font-size: 8px;
+      color: var(--amber);
+      margin-bottom: 2px;
+    }
+    .list-title {
+      font-family: Verdana, Tahoma, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e0ecf7;
+    }
+
+    /* Lab 2x2 Grid */
+    .lab-grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .lab-tile {
+      cursor: pointer;
+      padding: 5px;
+    }
+    .lab-tile:hover {
+      border-color: #6a859c;
+      background-color: #1c2b3a;
+    }
+    .lab-tile-img {
+      height: 68px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .lab-tile-img canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* ==========================================================================
+       PROJECTS TAB
+       ========================================================================== */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 7px 0 8px;
+      font-family: Tahoma, Verdana, sans-serif;
+      font-size: 10.5px;
+    }
+    .spec-table td {
+      border: 1px solid #26394b;
+      padding: 3px 6px;
+      background: #0d141c;
+    }
+    .spec-table td:first-child {
+      color: var(--text-muted);
+      width: 42%;
+    }
+    .spec-table td:last-child {
+      color: var(--ice-accent);
+    }
+
+    /* ==========================================================================
+       WRITING TAB (2-PANE ARCHIVE WITH TEXTURED READING SURFACE)
+       ========================================================================== */
+    .writing-2pane {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    /* Blueprint corner ticks & subtle textured reading surface */
+    .reading-surface {
+      position: relative;
+      padding: 14px 16px;
+      background-color: var(--bg-reading);
+      background-image:
+        linear-gradient(90deg, rgba(110, 150, 185, 0.05) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(110, 150, 185, 0.05) 1px, transparent 1px),
+        var(--tex-reading);
+      background-size: 24px 24px, 24px 24px, auto;
+    }
+
+    .corner-tick {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      pointer-events: none;
+    }
+    .corner-tick.tl { top: 5px; left: 5px; border-top: 1px solid #4e6d89; border-left: 1px solid #4e6d89; }
+    .corner-tick.tr { top: 5px; right: 5px; border-top: 1px solid #4e6d89; border-right: 1px solid #4e6d89; }
+    .corner-tick.bl { bottom: 5px; left: 5px; border-bottom: 1px solid #4e6d89; border-left: 1px solid #4e6d89; }
+    .corner-tick.br { bottom: 5px; right: 5px; border-bottom: 1px solid #4e6d89; border-right: 1px solid #4e6d89; }
+
+    .article-body h3 {
+      font-family: Tahoma, Verdana, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ice-accent);
+      margin: 14px 0 6px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #2b4054;
+    }
+    .article-body p {
+      font-family: Verdana, Tahoma, "MS Sans Serif", Geneva, sans-serif;
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--text-body);
+      margin: 0 0 10px;
+    }
+    .code-box {
+      padding: 10px 12px;
+      margin: 10px 0;
+      color: #c2e0fa;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .tag-chip {
+      display: inline-block;
+      font-family: Tahoma, Verdana, sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      background: #0d151e;
+      color: var(--steel-bright);
+      border: 1px solid #2e455b;
+      margin-right: 4px;
+    }
+
+    /* ==========================================================================
+       LAB TAB (2002 PHOTO DITHERER + 3AM SOUND PAD)
+       ========================================================================== */
+    .lab-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 0.6fr;
+      gap: 8px;
+    }
+    .dither-grid {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 8px;
+      padding: 8px;
+    }
+    .dither-preview-box {
+      min-height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px;
+      overflow: hidden;
+    }
+    .dither-preview-box canvas {
+      max-width: 100%;
+      max-height: 300px;
+      image-rendering: pixelated;
+      border: 1px solid #354e66;
+      display: block;
+    }
+    .ctrl-row {
+      margin-bottom: 8px;
+    }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: Tahoma, Verdana, sans-serif;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ice-accent);
+      margin-bottom: 3px;
+    }
+    .hw-input {
+      width: 100%;
+      background: #090e14;
+      color: #dce8f2;
+      border-top: 1px solid #04070a;
+      border-left: 1px solid #04070a;
+      border-right: 1px solid #3b5369;
+      border-bottom: 1px solid #3b5369;
+      padding: 5px 7px;
+      font-family: Verdana, Tahoma, sans-serif;
+      font-size: 11px;
+      outline: none;
+    }
+    .hw-input:focus {
+      border-color: var(--ice-accent);
+    }
+
+    /* ==========================================================================
+       OPTICS TAB (CONTACT SHEET)
+       ========================================================================== */
+    .optics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .optics-card {
+      cursor: pointer;
+      padding: 6px;
+    }
+    .optics-img {
+      height: 165px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .optics-img canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      filter: saturate(0.22) contrast(1.14) hue-rotate(185deg);
+      transition: filter 90ms steps(2);
+    }
+    .optics-card:hover .optics-img canvas {
+      filter: saturate(1.18) contrast(1.04) hue-rotate(0deg);
+    }
+
+    /* ==========================================================================
+       CONTACT TAB
+       ========================================================================== */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       FLOATING FEATURE INSPECT MODAL
+       ========================================================================== */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 15, 0.82);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-mask.open {
+      display: flex;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 580px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.9);
+    }
+
+    /* ==========================================================================
+       FOOTER STATUS BAR
+       ========================================================================== */
+    .footer-bar {
+      background-image:
+        var(--tex-metal),
+        linear-gradient(180deg, #1d2c3b 0%, #1d2c3b 50%, #131e29 50%, #131e29 100%);
+      border-top: 1px solid var(--groove-dark);
+      box-shadow: inset 0 1px 0 rgba(168, 206, 238, 0.25);
+      padding: 5px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: Tahoma, Verdana, sans-serif;
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       RESPONSIVE FALLBACKS
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .top-bar { grid-template-columns: 1fr; }
+      .hero-grid, .deck-3, .writing-2pane, .lab-layout, .dither-grid, .contact-grid {
+        grid-template-columns: 1fr;
+      }
+      .briefing-pane { height: auto; }
+      .optics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .console-wrapper { grid-template-columns: 1fr; }
+      .side-rail { display: none; }
+      .hero-strips { grid-template-columns: repeat(2, 1fr); }
+      .projects-grid, .optics-grid { grid-template-columns: 1fr; }
+      .build-mini { grid-template-columns: 1fr; }
+      .mini-thumb { width: 100%; height: 100px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle CRT Scanline Layer (Toggleable via CRT_TEX) -->
+  <div class="crt-global-overlay" aria-hidden="true"></div>
+
+  <!-- FRAMED 1060px CONSOLE WITH LEFT & RIGHT METALLIC RAILS -->
+  <div class="console-wrapper">
+    <div class="side-rail" aria-hidden="true"></div>
+
+    <div class="console-core">
+      <!-- TOP BAR -->
+      <header class="top-bar">
+        <div class="brand-plate">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" stroke="#6a859c" stroke-width="1" fill="#0d151e" />
+            <rect x="6" y="6" width="12" height="12" stroke="#b8dcfa" stroke-width="1" fill="none" />
+            <line x1="2" y1="12" x2="22" y2="12" stroke="#354e66" stroke-width="1" />
+            <line x1="12" y1="2" x2="12" y2="22" stroke="#354e66" stroke-width="1" />
+            <rect x="10" y="10" width="4" height="4" fill="#d9b25f" />
+          </svg>
+          <div>
+            <div class="brand-name">ARCHIVE</div>
+            <div class="brand-tagline">Personal Index &amp; Systems Log</div>
+          </div>
+        </div>
+
+        <nav class="nav-row" aria-label="Main Navigation">
+          <div class="tab-shell"><button class="nav-tab active" data-view="home">HOME</button></div>
+          <div class="tab-shell"><button class="nav-tab" data-view="projects">PROJECTS</button></div>
+          <div class="tab-shell"><button class="nav-tab" data-view="writing">WRITING</button></div>
+          <div class="tab-shell"><button class="nav-tab" data-view="lab">LAB</button></div>
+          <div class="tab-shell"><button class="nav-tab" data-view="optics">OPTICS</button></div>
+          <div class="tab-shell"><button class="nav-tab" data-view="contact">CONTACT</button></div>
+        </nav>
+
+        <div class="telemetry-box recessed-slot">
+          <div class="telemetry-line">
+            <span>AUDIO:</span>
+            <button id="audioToggle" class="mini-switch" type="button">OFF</button>
+            <span>CRT_TEX:</span>
+            <button id="texToggle" class="mini-switch on" type="button">ON</button>
+          </div>
+          <div class="telemetry-line">
+            <span id="clockReadout" style="color: var(--ice-accent);">14:56:00 WIB</span>
+            <span>| REV 2.02</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Bayer 4x4 Dithered Pixel Transition Strip -->
+      <div class="dither-strip"></div>
+
+      <!-- MAIN STAGE -->
+      <main class="main-stage">
+
+        <!-- ==================================================================
+             TAB 1: HOME
+             ================================================================== -->
+        <section id="view-home" class="view-panel active">
+          <div class="module-frame">
+            <div class="module-inner" style="padding: 6px;">
+              <div class="hero-grid">
+                <!-- Left: 4 Procedural 2002 Raster Hardware/Photo Strips -->
+                <div class="hero-viewport recessed-slot">
+                  <div class="hero-strips">
+                    <div class="hero-strip" title="Hover to reveal raw color">
+                      <canvas id="heroStrip0" width="180" height="220"></canvas>
+                      <div class="scanline-overlay"></div>
+                      <div class="strip-badge">01 | CIRCUIT</div>
+                    </div>
+                    <div class="hero-strip" title="Hover to reveal raw color">
+                      <canvas id="heroStrip1" width="180" height="220"></canvas>
+                      <div class="scanline-overlay"></div>
+                      <div class="strip-badge">02 | CONCRETE</div>
+                    </div>
+                    <div class="hero-strip" title="Hover to reveal raw color">
+                      <canvas id="heroStrip2" width="180" height="220"></canvas>
+                      <div class="scanline-overlay"></div>
+                      <div class="strip-badge">03 | RACK</div>
+                    </div>
+                    <div class="hero-strip" title="Hover to reveal raw color">
+                      <canvas id="heroStrip3" width="180" height="220"></canvas>
+                      <div class="scanline-overlay"></div>
+                      <div class="strip-badge">04 | OPTICS</div>
+                    </div>
+                  </div>
+                  <div class="hero-caption-bar">
+                    <div class="font-pixel" style="font-size: 8px; color: var(--amber); margin-bottom: 2px;">
+                      PERSONAL ARCHIVE | ENGINEERING, WRITING &amp; EXPERIMENTS
+                    </div>
+                    <h1 class="font-display" style="margin: 0; font-size: 24px; line-height: 1.05; color: #ffffff;">
+                      DOCUMENTING SYSTEMS, FIELD NOTES, AND 3AM EXPERIMENTS
+                    </h1>
+                  </div>
+                </div>
+
+                <!-- Right: Featured Briefing Box + 3 Chamfered Selector Thumbs -->
+                <div class="briefing-pane bevel-box">
+                  <div>
+                    <div class="font-pixel" style="font-size: 8px; color: var(--amber); margin-bottom: 4px;" id="briefTag">
+                      01 | SYSTEMS BRIEFING
+                    </div>
+                    <div class="font-display" style="font-size: 17px; color: #eef6fc; margin-bottom: 5px;" id="briefTitle">
+                      CRASH-CONSISTENT STORAGE NOTES
+                    </div>
+                    <p style="margin: 0 0 8px; color: var(--text-body); font-size: 11px;" id="briefDesc">
+                      Write-ahead log experiments in Rust with power-loss fault injection and CRC32C frame checks.
+                    </p>
+                    <button class="hw-btn" id="briefActionBtn" data-jump="projects">» OPEN MODULE</button>
+                  </div>
+
+                  <div>
+                    <div class="dotted-divider"></div>
+                    <div class="font-pixel" style="font-size: 8px; color: var(--text-muted); margin-bottom: 4px;">
+                      SELECT BRIEFING MODULE:
+                    </div>
+                    <div class="selector-row" id="heroSelectors">
+                      <div class="sel-thumb active" data-brief="0"><canvas id="selCanvas0" width="90" height="50"></canvas><span class="sel-num">01</span></div>
+                      <div class="sel-thumb" data-brief="1"><canvas id="selCanvas1" width="90" height="50"></canvas><span class="sel-num">02</span></div>
+                      <div class="sel-thumb" data-brief="2"><canvas id="selCanvas2" width="90" height="50"></canvas><span class="sel-num">03</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dither-strip" style="margin-top: 8px;"></div>
+
+          <!-- 3-Column Lower Deck -->
+          <div class="deck-3">
+            <!-- 1) FEATURED BUILDS -->
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;">▪ FEATURED BUILDS</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--ice-accent);">01</span>
+                </div>
+                <div class="panel-pad" id="homeFeaturedBuilds"></div>
+              </div>
+            </div>
+
+            <!-- 2) RECENT WRITING -->
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;">▪ RECENT WRITING</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--ice-accent);">02</span>
+                </div>
+                <div class="panel-pad">
+                  <div class="recessed-slot scroll-list" id="homeRecentWriting"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3) LAB & SCRAPBOOK -->
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;">▪ LAB &amp; SCRAPBOOK</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--ice-accent);">03</span>
+                </div>
+                <div class="panel-pad">
+                  <div class="lab-grid-2x2" id="homeLabGrid"></div>
+                  <div class="dotted-divider"></div>
+                  <button class="hw-btn" style="width: 100%;" data-jump="lab">» ENTER LAB WORKBENCH</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 2: PROJECTS
+             ================================================================== -->
+        <section id="view-projects" class="view-panel">
+          <div class="module-frame" style="margin-bottom: 8px;">
+            <div class="module-inner" style="padding: 6px 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;">
+              <span class="font-ui" style="color: var(--ice-accent);">▪ PROJECT DIRECTORY | FILTER BY TRACK</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px;" id="projectFilterBar">
+                <button class="hw-btn active" data-pfilter="ALL">ALL</button>
+                <button class="hw-btn" data-pfilter="SYSTEMS">SYSTEMS</button>
+                <button class="hw-btn" data-pfilter="VISUALS">VISUALS</button>
+                <button class="hw-btn" data-pfilter="TOOLS">TOOLS</button>
+              </div>
+            </div>
+          </div>
+          <div class="projects-grid" id="projectsGrid"></div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 3: WRITING (INTEGRATED BLOG)
+             ================================================================== -->
+        <section id="view-writing" class="view-panel">
+          <div class="writing-2pane">
+            <!-- Left: Archive Index -->
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;">▪ ARCHIVE INDEX</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--amber);">04 POSTS</span>
+                </div>
+                <div class="panel-pad">
+                  <div style="display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 8px;" id="writingFilterBar">
+                    <button class="hw-btn active" style="padding: 3px 6px; font-size: 9px;" data-wcat="ALL">[ALL]</button>
+                    <button class="hw-btn" style="padding: 3px 6px; font-size: 9px;" data-wcat="TECH">[TECH]</button>
+                    <button class="hw-btn" style="padding: 3px 6px; font-size: 9px;" data-wcat="ESSAY">[ESSAY]</button>
+                    <button class="hw-btn" style="padding: 3px 6px; font-size: 9px;" data-wcat="RANDOM">[RANDOM]</button>
+                  </div>
+                  <div class="recessed-slot scroll-list" style="max-height: 460px;" id="writingIndexList"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Deeply Textured Reading Pane -->
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;" id="readerBarTitle">▪ READING PANE</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--ice-accent);">TEXT MODE</span>
+                </div>
+                <div class="reading-surface" id="writingReaderPane">
+                  <div class="corner-tick tl"></div>
+                  <div class="corner-tick tr"></div>
+                  <div class="corner-tick bl"></div>
+                  <div class="corner-tick br"></div>
+                  <div id="articleContentTarget"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 4: LAB (2002 PHOTO DITHERER + 3AM MECHANICAL SOUND PAD)
+             ================================================================== -->
+        <section id="view-lab" class="view-panel">
+          <div class="lab-layout">
+            <!-- 2002 Photo Dither & Texture Processor -->
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;">▪ 2002 PHOTO DITHER &amp; TEXTURE PROCESSOR</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--amber);">RASTER TOOL</span>
+                </div>
+                <div class="dither-grid">
+                  <div class="dither-preview-box recessed-slot">
+                    <canvas id="ditherOrigCanvas" width="320" height="240" style="display: none;"></canvas>
+                    <canvas id="ditherOutCanvas" width="320" height="240"></canvas>
+                  </div>
+
+                  <div>
+                    <div class="ctrl-row">
+                      <div class="ctrl-head"><span>UPLOAD CAMERA PHOTO</span><span>JPG / PNG</span></div>
+                      <input type="file" id="labPhotoInput" accept="image/*" class="hw-input" style="padding: 3px; font-size: 10px;" />
+                    </div>
+
+                    <div class="ctrl-row">
+                      <div class="ctrl-head"><span>VIEW MODE</span></div>
+                      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+                        <button id="modeFullBtn" class="hw-btn active" type="button">FULL</button>
+                        <button id="modeSplitBtn" class="hw-btn" type="button">SIDE BY SIDE</button>
+                      </div>
+                    </div>
+
+                    <div class="dotted-divider"></div>
+
+                    <div class="ctrl-row">
+                      <div class="ctrl-head"><span>PIXEL SCALE</span><span id="lblScale">2x</span></div>
+                      <input type="range" id="rngScale" min="1" max="6" step="1" value="2" style="width: 100%;" />
+                    </div>
+
+                    <div class="ctrl-row">
+                      <div class="ctrl-head"><span>BAYER 4x4 DITHER</span><span id="lblDither">60%</span></div>
+                      <input type="range" id="rngDither" min="0" max="100" step="5" value="60" style="width: 100%;" />
+                    </div>
+
+                    <div class="ctrl-row">
+                      <div class="ctrl-head"><span>CONTRAST &amp; GRAIN</span><span id="lblContrast">1.25</span></div>
+                      <input type="range" id="rngContrast" min="0.8" max="2.0" step="0.05" value="1.25" style="width: 100%;" />
+                    </div>
+
+                    <div class="ctrl-row">
+                      <div class="ctrl-head"><span>PALETTE</span></div>
+                      <select id="selPalette" class="hw-input">
+                        <option value="spacex">SpaceX Blue</option>
+                        <option value="steel" selected>2Advanced Steel</option>
+                        <option value="olive">Steam Olive</option>
+                        <option value="flash">Warm Retro Flash</option>
+                      </select>
+                    </div>
+
+                    <div class="ctrl-row" style="display: flex; gap: 5px;">
+                      <button id="btnScanToggle" class="hw-btn active" style="flex: 1;" type="button">SCANLINES: ON</button>
+                      <button id="btnSampleCycle" class="hw-btn" type="button">NEXT SAMPLE</button>
+                    </div>
+
+                    <button id="btnDownloadPng" class="hw-btn hw-btn-amber" style="width: 100%;" type="button">» DOWNLOAD PNG</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3AM Mechanical Sound Pad -->
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;">▪ 3AM MECHANICAL SOUND PAD</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--ice-accent);">WEB AUDIO</span>
+                </div>
+                <div class="panel-pad">
+                  <p style="margin: 0 0 8px; font-size: 11px; color: var(--text-muted);">
+                    Four tactile hardware triggers synthesized live in the browser. Useful for nothing except testing mechanical feedback.
+                  </p>
+                  <div class="recessed-slot" style="padding: 4px; margin-bottom: 8px;">
+                    <canvas id="labScopeCanvas" width="260" height="96" style="width: 100%; height: 96px; display: block; image-rendering: pixelated;"></canvas>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                    <button class="hw-btn" data-pad="relay">01. RELAY CLICK</button>
+                    <button class="hw-btn" data-pad="seek">02. DISK SEEK</button>
+                    <button class="hw-btn hw-btn-amber" data-pad="beep">03. BEEP PULSE</button>
+                    <button class="hw-btn" data-pad="static">04. STATIC BURST</button>
+                  </div>
+                  <div class="dotted-divider"></div>
+                  <div class="font-pixel" style="font-size: 8px; color: var(--steel-bright);" id="padStatusText">
+                    IDLE | PRESS ANY HARDWARE TRIGGER
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 5: OPTICS (CONTACT SHEET)
+             ================================================================== -->
+        <section id="view-optics" class="view-panel">
+          <div class="module-frame" style="margin-bottom: 8px;">
+            <div class="module-inner" style="padding: 6px 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+              <span class="font-ui" style="color: var(--ice-accent);">▪ OPTICS CONTACT SHEET | HOVER FOR COLOR, CLICK FOR EXIF</span>
+              <span class="font-pixel" style="font-size: 8px; color: var(--text-muted);">ROLL 04 | 6 FRAMES</span>
+            </div>
+          </div>
+          <div class="optics-grid" id="opticsGrid"></div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 6: CONTACT
+             ================================================================== -->
+        <section id="view-contact" class="view-panel">
+          <div class="contact-grid">
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;">▪ DIRECT DISPATCH</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--ice-accent);">FORM</span>
+                </div>
+                <form class="panel-pad" id="dispatchForm">
+                  <div class="ctrl-row">
+                    <div class="ctrl-head"><span>FROM (NAME OR EMAIL)</span><span>REQUIRED</span></div>
+                    <input type="text" id="dispFrom" class="hw-input" placeholder="you@domain.org" required />
+                  </div>
+                  <div class="ctrl-row">
+                    <div class="ctrl-head"><span>SUBJECT</span><span>REQUIRED</span></div>
+                    <input type="text" id="dispSubj" class="hw-input" placeholder="Systems project, photography, or weird idea" required />
+                  </div>
+                  <div class="ctrl-row">
+                    <div class="ctrl-head"><span>MESSAGE</span></div>
+                    <textarea id="dispMsg" rows="5" class="hw-input" placeholder="Write your dispatch..." required></textarea>
+                  </div>
+                  <button type="submit" class="hw-btn hw-btn-amber">» SEND DISPATCH</button>
+                  <div id="dispConfirm" class="recessed-slot font-code" style="display: none; margin-top: 8px; padding: 7px; color: var(--ice-accent);"></div>
+                </form>
+              </div>
+            </div>
+
+            <div class="module-frame">
+              <div class="module-inner">
+                <div class="metal-bar">
+                  <span class="font-ui" style="color: #eef6fc;">▪ SYSTEM STATUS &amp; LINKS</span>
+                  <span class="font-pixel" style="font-size: 8px; color: var(--amber);">ONLINE</span>
+                </div>
+                <div class="panel-pad">
+                  <table class="spec-table" style="margin-top: 0;">
+                    <tr><td>BASE</td><td>Yogyakarta, Indonesia (UTC+7)</td></tr>
+                    <tr><td>FOCUS</td><td>Rust, Linux, Observability, 2.5D Video</td></tr>
+                    <tr><td>OPTICS</td><td>35mm Digital, Direct Flash, Macro</td></tr>
+                    <tr><td>AVAILABILITY</td><td>Open for engineering &amp; creative builds</td></tr>
+                  </table>
+                  <div class="dotted-divider"></div>
+                  <div class="font-ui" style="color: var(--ice-accent); margin-bottom: 5px;">EXTERNAL DIRECTORY</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                    <a class="hw-btn" href="#contact" onclick="event.preventDefault(); openModal('LINK DIRECTORY', '<p>GitHub, RSS feed, and email endpoints can be wired directly here when you deploy.</p>');">» GITHUB</a>
+                    <a class="hw-btn" href="#contact" onclick="event.preventDefault(); openModal('RSS FEED', '<p>Static XML feed ready for blog syndication.</p>');">» RSS FEED</a>
+                    <a class="hw-btn" href="#contact" onclick="event.preventDefault(); openModal('PGP KEY', '<p class=font-code>Fingerprint: 4A9F 2002 C81E 774B ARCHIVE</p>');">» PGP KEY</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- FOOTER STATUS BAR -->
+      <footer class="footer-bar">
+        <div>(C) 2001-2026 ARCHIVE | ALL RIGHTS RESERVED | BEST VIEWED AT 1024x768 OR HIGHER</div>
+        <div id="footerStatus">SECTION: HOME | 04 BUILDS | 04 ARTICLES | 06 OPTICS FRAMES</div>
+      </footer>
+    </div>
+
+    <div class="side-rail" aria-hidden="true"></div>
+  </div>
+
+  <!-- FLOATING FEATURE INSPECT MODAL -->
+  <div id="inspectModal" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="modalHeadTitle">
+    <div class="modal-box module-frame">
+      <div class="module-inner">
+        <div class="metal-bar">
+          <span id="modalHeadTitle" class="font-ui" style="color: #eef6fc;">▪ FEATURE INSPECT</span>
+          <button id="modalCloseBtn" class="hw-btn" style="padding: 2px 6px;" type="button">[X]</button>
+        </div>
+        <div class="panel-pad" id="modalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. PROCEDURAL BITMAP TEXTURE GENERATOR (BAKED INTO EVERY SURFACE AT START)
+       ========================================================================== */
+    function initProceduralTextures() {
+      // A) Outer Chassis: Gunmetal 2px diagonal micro-hatch + dot matrix + bitmap grain
+      const cOuter = document.createElement('canvas');
+      cOuter.width = 16; cOuter.height = 16;
+      const oCtx = cOuter.getContext('2d');
+      oCtx.fillStyle = '#0c1218';
+      oCtx.fillRect(0, 0, 16, 16);
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const hatch = ((x + y) % 4 === 0) ? 7 : 0;
+          const dot = (x % 8 === 0 && y % 8 === 0) ? 14 : 0;
+          const grain = (((x * 29 + y * 13) ^ (x * y)) & 7) - 3;
+          const r = 12 + hatch + dot + grain;
+          const g = 18 + hatch + dot + grain;
+          const b = 25 + hatch + dot + grain;
+          oCtx.fillStyle = `rgb(${r},${g},${b})`;
+          oCtx.fillRect(x, y, 1, 1);
+        }
+      }
+
+      // B) Reading & Panel Surface: Subtle pixel film noise + faint 2px CRT weave
+      const cRead = document.createElement('canvas');
+      cRead.width = 24; cRead.height = 24;
+      const rCtx = cRead.getContext('2d');
+      for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 24; x++) {
+          const weave = (y % 2 === 0) ? 2 : -2;
+          const noise = (((x * 41 + y * 19) ^ (x * 7)) & 7) - 3;
+          const r = 19 + weave + noise;
+          const g = 28 + weave + noise;
+          const b = 38 + weave + noise;
+          rCtx.fillStyle = `rgb(${r},${g},${b})`;
+          rCtx.fillRect(x, y, 1, 1);
+        }
+      }
+
+      // C) Brushed Metallic Bar Overlay: Fine horizontal brushed pixel streaks
+      const cMetal = document.createElement('canvas');
+      cMetal.width = 32; cMetal.height = 8;
+      const mCtx = cMetal.getContext('2d');
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 32; x++) {
+          const streak = (((x * 11 + y * 37) & 15) > 10) ? 'rgba(200,230,255,0.06)' : 'rgba(0,0,0,0.06)';
+          mCtx.fillStyle = streak;
+          mCtx.fillRect(x, y, 1, 1);
+        }
+      }
+
+      // D) 4x4 Bayer Dither Transition Strip Tile
+      const cDither = document.createElement('canvas');
+      cDither.width = 4; cDither.height = 4;
+      const dCtx = cDither.getContext('2d');
+      dCtx.fillStyle = '#0e161f';
+      dCtx.fillRect(0, 0, 4, 4);
+      dCtx.fillStyle = '#365068';
+      dCtx.fillRect(0, 0, 1, 1);
+      dCtx.fillRect(2, 2, 1, 1);
+      dCtx.fillStyle = '#203244';
+      dCtx.fillRect(2, 0, 1, 1);
+      dCtx.fillRect(0, 2, 1, 1);
+
+      const root = document.documentElement.style;
+      root.setProperty('--tex-outer', `url(${cOuter.toDataURL('image/png')})`);
+      root.setProperty('--tex-reading', `url(${cRead.toDataURL('image/png')})`);
+      root.setProperty('--tex-metal', `url(${cMetal.toDataURL('image/png')})`);
+      root.setProperty('--tex-dither', `url(${cDither.toDataURL('image/png')})`);
+    }
+
+    /* ==========================================================================
+       2. WEB AUDIO API — MECHANICAL SWITCH CLICKS & 3AM SOUND PAD
+       ========================================================================== */
+    let audioOn = false;
+    let actx = null;
+
+    function getAudioCtx() {
+      if (!actx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (C) actx = new C();
+      }
+      if (actx && actx.state === 'suspended') actx.resume();
+      return actx;
+    }
+
+    function playClickSfx(mode = 'click') {
+      if (!audioOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+
+      if (mode === 'click') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1050, t);
+        osc.frequency.exponentialRampToValueAtTime(280, t + 0.03);
+        g.gain.setValueAtTime(0.05, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+        osc.start(t); osc.stop(t + 0.04);
+      } else if (mode === 'modal') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, t);
+        osc.frequency.setValueAtTime(780, t + 0.035);
+        g.gain.setValueAtTime(0.05, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        osc.start(t); osc.stop(t + 0.1);
+      }
+    }
+
+    /* ==========================================================================
+       3. PROCEDURAL RETRO HARDWARE & ARCHITECTURE CANVAS RENDERER
+       ========================================================================== */
+    const BAYER4 = [
+      [0,  8,  2, 10],
+      [12, 4, 14,  6],
+      [3, 11,  1,  9],
+      [15, 7, 13,  5]
+    ];
+
+    function drawRetroFrame(canvas, kind, dither = true) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      if (kind === 'circuit') {
+        bg.addColorStop(0, '#182430'); bg.addColorStop(1, '#0d151d');
+      } else if (kind === 'concrete') {
+        bg.addColorStop(0, '#2a3744'); bg.addColorStop(1, '#10151b');
+      } else if (kind === 'rack') {
+        bg.addColorStop(0, '#121c26'); bg.addColorStop(1, '#26394a');
+      } else if (kind === 'lens') {
+        bg.addColorStop(0, '#362d24'); bg.addColorStop(1, '#13181f');
+      } else if (kind === 'hdd') {
+        bg.addColorStop(0, '#283644'); bg.addColorStop(1, '#10171f');
+      } else {
+        bg.addColorStop(0, '#2c221b'); bg.addColorStop(1, '#141c24');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      if (kind === 'circuit') {
+        ctx.strokeStyle = '#5f84a6';
+        ctx.lineWidth = 1.5;
+        for (let i = 1; i < 12; i++) {
+          const y = (h / 12) * i;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w * 0.42, y);
+          ctx.lineTo(w * 0.56, y + (i % 2 === 0 ? 12 : -12));
+          ctx.lineTo(w, y + (i % 2 === 0 ? 12 : -12));
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#d9b25f';
+        ctx.fillRect(w * 0.34, h * 0.3, w * 0.32, h * 0.4);
+        ctx.fillStyle = '#121b24';
+        ctx.fillRect(w * 0.38, h * 0.35, w * 0.24, h * 0.3);
+      } else if (kind === 'concrete') {
+        ctx.strokeStyle = '#7b97b0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(w * 0.35, h * 0.34);
+        ctx.moveTo(w, 0); ctx.lineTo(w * 0.65, h * 0.34);
+        ctx.moveTo(0, h); ctx.lineTo(w * 0.35, h * 0.68);
+        ctx.moveTo(w, h); ctx.lineTo(w * 0.65, h * 0.68);
+        ctx.stroke();
+        ctx.fillStyle = '#0d141c';
+        ctx.fillRect(w * 0.35, h * 0.34, w * 0.3, h * 0.34);
+        ctx.fillStyle = '#f2d99b';
+        ctx.fillRect(w * 0.41, h * 0.16, w * 0.18, 6);
+      } else if (kind === 'rack') {
+        for (let y = 8; y < h - 8; y += 14) {
+          ctx.fillStyle = y % 28 === 0 ? '#2b3f52' : '#192633';
+          ctx.fillRect(10, y, w - 20, 10);
+          ctx.fillStyle = '#090e14';
+          ctx.fillRect(16, y + 2, w - 58, 5);
+          ctx.fillStyle = y % 42 === 0 ? '#d9b25f' : '#95c8f0';
+          ctx.fillRect(w - 24, y + 3, 4, 4);
+        }
+      } else if (kind === 'lens') {
+        const cx = w * 0.5, cy = h * 0.5;
+        for (let r = Math.min(w, h) * 0.44; r > 10; r -= 7) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.strokeStyle = r % 14 === 0 ? '#cbb894' : '#314252';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        }
+        const gl = ctx.createRadialGradient(cx - 8, cy - 8, 3, cx, cy, 36);
+        gl.addColorStop(0, '#b8dcfa');
+        gl.addColorStop(0.5, '#2b4a66');
+        gl.addColorStop(1, '#080d12');
+        ctx.fillStyle = gl;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(w, h) * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (kind === 'hdd') {
+        ctx.fillStyle = '#4e6070';
+        ctx.fillRect(w * 0.12, h * 0.1, w * 0.76, h * 0.8);
+        ctx.fillStyle = '#1b2631';
+        ctx.fillRect(w * 0.16, h * 0.14, w * 0.68, h * 0.72);
+        for (let r = 56; r > 12; r -= 6) {
+          ctx.beginPath();
+          ctx.arc(w * 0.54, h * 0.48, r * (w / 220), 0, Math.PI * 2);
+          ctx.strokeStyle = r % 12 === 0 ? '#b2c7d9' : '#4a6075';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#d9b25f';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.24, h * 0.76);
+        ctx.lineTo(w * 0.5, h * 0.5);
+        ctx.stroke();
+      } else {
+        // Synth / Beeper unit
+        ctx.fillStyle = '#1b242e';
+        ctx.fillRect(10, 12, w - 20, h - 24);
+        for (let i = 0; i < 4; i++) {
+          const kx = 26 + i * ((w - 52) / 3);
+          ctx.fillStyle = '#9db4c7';
+          ctx.beginPath(); ctx.arc(kx, h * 0.34, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#d9b25f';
+          ctx.fillRect(kx - 1, h * 0.34 - 7, 2, 5);
+        }
+        const kw = (w - 28) / 8;
+        for (let k = 0; k < 8; k++) {
+          ctx.fillStyle = '#d4dde6';
+          ctx.fillRect(14 + k * kw, h * 0.58, kw - 2, h * 0.26);
+        }
+      }
+
+      // Film grain + subtle Bayer 4x4 dither
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const grain = (((x * 31 + y * 17) ^ (x * y)) & 23) - 11;
+          const b = dither ? (BAYER4[y & 3][x & 3] - 8) * 1.2 : 0;
+          d[i]     = Math.max(0, Math.min(255, d[i] + grain + b));
+          d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + grain + b));
+          d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + grain + b));
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    /* ==========================================================================
+       4. CONTENT DATA (CLEAN EARLY-2000s COPY, ZERO "//" SPAM)
+       ========================================================================== */
+    const BRIEFINGS = [
+      {
+        tag: '01 | SYSTEMS BRIEFING',
+        title: 'CRASH-CONSISTENT STORAGE NOTES',
+        desc: 'Write-ahead log experiments in Rust with power-loss fault injection and CRC32C frame checks.',
+        jump: 'projects',
+        theme: 'hdd'
+      },
+      {
+        tag: '02 | WRITING DISPATCH',
+        title: 'THE ILLUSION OF RENAME',
+        desc: 'Why atomic file replacement still loses data on sudden power cut when you forget directory fsync.',
+        jump: 'writing',
+        theme: 'circuit'
+      },
+      {
+        tag: '03 | RASTER LAB',
+        title: '2002 PHOTO DITHER PROCESSOR',
+        desc: 'Upload real camera shots and convert them into lightweight Bayer-dithered retro web assets.',
+        jump: 'lab',
+        theme: 'lens'
+      }
+    ];
+
+    const PROJECTS = [
+      {
+        id: 'p1',
+        num: '01',
+        title: '01. Crash-Consistent Storage Notes',
+        track: 'SYSTEMS',
+        theme: 'hdd',
+        status: 'ACTIVE',
+        summary: 'Write-ahead log (WAL) key-value engine in Rust with deterministic crash simulation and CRC32C verification.',
+        specs: [
+          ['Language', 'Rust (no_std core)'],
+          ['Recovery', '14ms for 100K keys'],
+          ['Fault Suite', '480 / 480 power-cut scenarios']
+        ],
+        notes: 'Built to observe the exact boundary between userspace buffers, Linux page cache, and physical storage flush barriers.'
+      },
+      {
+        id: 'p2',
+        num: '02',
+        title: '02. Docker Stack Visualizer',
+        track: 'TOOLS',
+        theme: 'rack',
+        status: 'DEPLOYED',
+        summary: 'Local-first observability console mapping live Docker networks, volumes, and container health in one schematic.',
+        specs: [
+          ['Runtime', 'Go + HTML5 Canvas'],
+          ['Socket Poll', '12ms via /var/run/docker.sock'],
+          ['Binary Size', '6.2 MB static executable']
+        ],
+        notes: 'Designed as a bounded desktop instrument instead of juggling five terminal windows.'
+      },
+      {
+        id: 'p3',
+        num: '03',
+        title: '03. 2.5D Diorama Engine',
+        track: 'VISUALS',
+        theme: 'lens',
+        status: 'EXPERIMENTAL',
+        summary: 'Programmatic paper-cutout 2.5D animation pipeline with frame-accurate Foley sound synchronization.',
+        specs: [
+          ['Pipeline', 'Remotion + TypeScript'],
+          ['Depth Layers', '12 parallax planes'],
+          ['Output', 'Deterministic 30fps MP4']
+        ],
+        notes: 'Combines tactile historical diorama aesthetics with version-controlled code timelines.'
+      },
+      {
+        id: 'p4',
+        num: '04',
+        title: '04. Bitmap Dither CLI',
+        track: 'TOOLS',
+        theme: 'concrete',
+        status: 'RELEASED',
+        summary: 'Batch-processes raw camera JPEGs into 2002-era indexed duotone assets under 30KB for fast static archives.',
+        specs: [
+          ['Algorithm', 'Ordered Bayer 4x4 + LUT'],
+          ['Avg Output', '22 KB per frame'],
+          ['Throughput', '140 photos / sec']
+        ],
+        notes: 'Keeps photo-heavy personal websites snappy even on slow connections.'
+      }
+    ];
+
+    const ARTICLES = [
+      {
+        id: 'art-01',
+        num: '01',
+        date: '2026-11-14',
+        cat: 'TECH',
+        title: '01. The Illusion of Rename',
+        tags: ['Rust', 'Linux', 'File Systems', 'Crash Consistency'],
+        theme: 'hdd',
+        caption: 'FIG 1.0 - Metadata vs. directory fsync boundary',
+        body1Title: '1. Why Rename Is Not Enough',
+        body1: 'Everyone says rename is atomic until you forget to fsync the parent directory inode. On paper, writing to a temporary file and calling rename() guarantees that readers see either the old file or the new file—never a half-written mess. In practice, if power cuts before the parent directory entry hits stable storage, your fresh file vanishes into thin air on reboot.',
+        code: `let tmp = File::create("state.tmp")?;\ntmp.write_all(&payload)?;\ntmp.sync_all()?; // flush file data + inode\n\nstd::fs::rename("state.tmp", "state.db")?;\n\nlet dir = File::open(".")?;\ndir.sync_all()?; // flush parent directory entry`,
+        body2Title: '2. Observing the Failure',
+        body2: 'When you test storage engines against simulated power loss, failure stops looking like a rare catastrophe and starts looking like ordinary weather. Designing for that exact microsecond makes the rest of the architecture surprisingly calm and honest.'
+      },
+      {
+        id: 'art-02',
+        num: '02',
+        date: '2026-10-08',
+        cat: 'TECH',
+        title: '02. Making Invisible Stacks Visible',
+        tags: ['Docker', 'Observability', 'DevTools'],
+        theme: 'rack',
+        caption: 'FIG 2.0 - Live container network schematic over local socket',
+        body1Title: '1. The Problem With Black Boxes',
+        body1: 'Most modern dashboards bury simple Linux primitives beneath ten layers of SaaS chrome. Reading the local Docker socket directly reminds you how mechanical container networking really is: bridges, virtual ethernet pairs, and mounted paths.',
+        code: `GET /containers/json?all=1 HTTP/1.1\nHost: localhost\n\nGET /events?filters={"type":["container","network"]}`,
+        body2Title: '2. Bounded Telemetry',
+        body2: 'Putting the entire topology inside a fixed, high-density viewport lets you spot a misconfigured bridge or a restart loop in two seconds without scrolling through endless cards.'
+      },
+      {
+        id: 'art-03',
+        num: '03',
+        date: '2026-09-19',
+        cat: 'ESSAY',
+        title: '03. Why 2002 UIs Felt Like Instruments',
+        tags: ['Web History', 'Typography', 'UI Craft'],
+        theme: 'concrete',
+        caption: 'FIG 3.0 - 1px bevel highlight buffers prevent flat vector clashing',
+        body1Title: '1. Before Everything Became a White Brochure',
+        body1: 'Sites from 2001 to 2004—like early SpaceX, 2Advanced, and Steam—treated the browser window like a physical console. Two shapes never simply collided flatly; there was always a 1px highlight buffer, a recessed groove, or a subtle bitmap grain holding the surface together.',
+        code: `.bevel-box {\n  border: 1px solid #090e14;\n  box-shadow:\n    inset 1px 1px 0 rgba(138, 178, 212, 0.32),\n    inset -1px -1px 0 rgba(0, 0, 0, 0.85);\n}`,
+        body2Title: '2. The Dial-Up Irony',
+        body2: 'Because this aesthetic was born on dial-up connections and 800x600 CRT monitors, rebuilding it today with procedural canvas textures and CSS bevels makes it faster than almost every modern web app.'
+      },
+      {
+        id: 'art-04',
+        num: '04',
+        date: '2026-08-03',
+        cat: 'RANDOM',
+        title: '04. Building Dumb Toys at 3AM',
+        tags: ['Lab', 'Audio', 'Photography'],
+        theme: 'synth',
+        caption: 'FIG 4.0 - Late-night desk corner: camera, synth, and patch cables',
+        body1Title: '1. Keeping Curiosity Unserious',
+        body1: 'If every single project has to justify itself as a resume bullet point or a startup pitch, tinkering stops being fun. Wiring a harsh Web Audio beeper to simulate disk latency or dithering direct-flash photos keeps the craft alive.',
+        code: `// Sometimes the only requirement is:\nconst isWeird = true;\nif (isWeird) archiveToLab();`,
+        body2Title: '2. One Console for Everything',
+        body2: 'That is why serious systems engineering lives right next to 3AM noise toys and camera rolls on this site. Same person, same workbench.'
+      }
+    ];
+
+    const LAB_ITEMS = [
+      { id: 'l1', title: '3AM Noise Beeper', theme: 'synth', jump: 'lab' },
+      { id: 'l2', title: 'Direct-Flash Photo Roll', theme: 'lens', jump: 'optics' },
+      { id: 'l3', title: 'Live 2002 Photo Ditherer', theme: 'hdd', jump: 'lab' },
+      { id: 'l4', title: 'Pixel Color Sorter', theme: 'circuit', jump: 'lab' }
+    ];
+
+    const OPTICS_ROLL = [
+      { id: 'o1', title: 'Concrete Stairwell 04', theme: 'concrete', exif: '24mm | ISO 800 | F/2.8', note: 'Brutalist concrete ribs shot under sodium streetlamps at 01:40 WIB.' },
+      { id: 'o2', title: 'Desk Hardware Macro', theme: 'hdd', exif: '50mm Macro | ISO 400 | F/4.0', note: 'Exposed 3.5-inch platter used while writing crash-consistency notes.' },
+      { id: 'o3', title: 'Manual Lens Knurling', theme: 'lens', exif: '35mm | ISO 800 | Direct Flash', note: 'Close-up of vintage focus ring and coated glass reflections.' },
+      { id: 'o4', title: 'Server Rack Night', theme: 'rack', exif: '28mm | ISO 1600 | F/2.0', note: 'Status LEDs pulsing inside a dark home-lab closet.' },
+      { id: 'o5', title: 'Bedroom Synth Corner', theme: 'synth', exif: '35mm | ISO 1600 | Tungsten', note: 'Late-night patch cables and knobs on a cluttered desk.' },
+      { id: 'o6', title: 'PCB Trace Geometry', theme: 'circuit', exif: '50mm Macro | ISO 200 | F/5.6', note: 'Copper traces framed as miniature architectural lines.' }
+    ];
+
+    /* ==========================================================================
+       5. NAVIGATION, MODALS & VIEW RENDERING
+       ========================================================================== */
+    let currentArticleId = ARTICLES[0].id;
+
+    function switchView(name) {
+      playClickSfx('click');
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === 'view-' + name));
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
+      document.getElementById('footerStatus').textContent =
+        `SECTION: ${name.toUpperCase()} | 04 BUILDS | 04 ARTICLES | 06 OPTICS FRAMES`;
+    }
+
+    function openModal(title, html) {
+      playClickSfx('modal');
+      document.getElementById('modalHeadTitle').textContent = '▪ ' + title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('inspectModal').classList.add('open');
+    }
+
+    function closeModal() {
+      playClickSfx('click');
+      document.getElementById('inspectModal').classList.remove('open');
+    }
+
+    function setBriefing(index) {
+      const b = BRIEFINGS[index] || BRIEFINGS[0];
+      document.getElementById('briefTag').textContent = b.tag;
+      document.getElementById('briefTitle').textContent = b.title;
+      document.getElementById('briefDesc').textContent = b.desc;
+      document.getElementById('briefActionBtn').dataset.jump = b.jump;
+      document.querySelectorAll('.sel-thumb').forEach((el, i) => el.classList.toggle('active', i === index));
+    }
+
+    function renderHome() {
+      drawRetroFrame(document.getElementById('heroStrip0'), 'circuit', true);
+      drawRetroFrame(document.getElementById('heroStrip1'), 'concrete', true);
+      drawRetroFrame(document.getElementById('heroStrip2'), 'rack', true);
+      drawRetroFrame(document.getElementById('heroStrip3'), 'lens', true);
+
+      BRIEFINGS.forEach((b, i) => drawRetroFrame(document.getElementById('selCanvas' + i), b.theme, true));
+      setBriefing(0);
+
+      // Featured Builds (3 cards)
+      const fb = document.getElementById('homeFeaturedBuilds');
+      fb.innerHTML = PROJECTS.slice(0, 3).map(p => `
+        <div class="build-mini bevel-box">
+          <div class="mini-thumb recessed-slot">
+            <canvas id="homeBuild-${p.id}" width="90" height="70"></canvas>
+            <div class="scanline-overlay"></div>
+          </div>
+          <div>
+            <div class="font-ui" style="color: #e6f2fc; margin-bottom: 3px;">${p.title}</div>
+            <p style="margin: 0 0 6px; font-size: 10.5px; color: var(--text-muted); line-height: 1.4;">${p.summary}</p>
+            <button class="hw-btn" data-inspect-proj="${p.id}">» Inspect</button>
+          </div>
+        </div>
+      `).join('');
+      PROJECTS.slice(0, 3).forEach(p => drawRetroFrame(document.getElementById('homeBuild-' + p.id), p.theme, true));
+
+      // Recent Writing
+      const rw = document.getElementById('homeRecentWriting');
+      rw.innerHTML = ARTICLES.map(a => `
+        <div class="list-row" data-open-art="${a.id}">
+          <div class="list-meta">${a.date} | ${a.cat}</div>
+          <div class="list-title">${a.title}</div>
+        </div>
+      `).join('');
+
+      // Lab 2x2
+      const lg = document.getElementById('homeLabGrid');
+      lg.innerHTML = LAB_ITEMS.map(item => `
+        <div class="lab-tile bevel-box" data-jump="${item.jump}">
+          <div class="lab-tile-img recessed-slot">
+            <canvas id="homeLab-${item.id}" width="120" height="80"></canvas>
+            <div class="scanline-overlay"></div>
+          </div>
+          <div class="font-ui" style="font-size: 9px; color: #dce8f2;">${item.title}</div>
+        </div>
+      `).join('');
+      LAB_ITEMS.forEach(item => drawRetroFrame(document.getElementById('homeLab-' + item.id), item.theme, true));
+    }
+
+    function renderProjects(filter = 'ALL') {
+      const grid = document.getElementById('projectsGrid');
+      const list = filter === 'ALL' ? PROJECTS : PROJECTS.filter(p => p.track === filter);
+      grid.innerHTML = list.map(p => `
+        <div class="module-frame">
+          <div class="module-inner">
+            <div class="metal-bar">
+              <span class="font-ui" style="color: #eef6fc;">${p.title}</span>
+              <span class="font-pixel" style="font-size: 8px; color: var(--amber);">${p.status}</span>
+            </div>
+            <div class="panel-pad">
+              <p style="margin: 0 0 6px;">${p.summary}</p>
+              <table class="spec-table">
+                ${p.specs.map(s => `<tr><td>${s[0]}</td><td>${s[1]}</td></tr>`).join('')}
+              </table>
+              <button class="hw-btn" data-inspect-proj="${p.id}">» Inspect Spec</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderWritingIndex(cat = 'ALL') {
+      const listEl = document.getElementById('writingIndexList');
+      const items = cat === 'ALL' ? ARTICLES : ARTICLES.filter(a => a.cat === cat);
+      listEl.innerHTML = items.map(a => `
+        <div class="list-row ${a.id === currentArticleId ? 'active' : ''}" data-select-art="${a.id}">
+          <div class="list-meta">${a.date} | ${a.cat}</div>
+          <div class="list-title">${a.title}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderArticle(artId) {
+      currentArticleId = artId;
+      const a = ARTICLES.find(x => x.id === artId) || ARTICLES[0];
+      document.getElementById('readerBarTitle').textContent = `▪ READING PANE | ${a.title.toUpperCase()}`;
+
+      document.getElementById('articleContentTarget').innerHTML = `
+        <div class="font-pixel" style="font-size: 8px; color: var(--amber); margin-bottom: 4px;">
+          PUBLISHED ${a.date} | CATEGORY: ${a.cat}
+        </div>
+        <h2 class="font-display" style="margin: 0 0 10px; font-size: 22px; color: #ffffff;">${a.title}</h2>
+        <div class="recessed-slot" style="padding: 6px; margin-bottom: 12px;">
+          <canvas id="artFigCanvas" width="480" height="175" style="width: 100%; height: 170px; display: block; image-rendering: pixelated; border: 1px solid #30475c;"></canvas>
+          <div class="font-ui" style="font-size: 9px; color: var(--steel-bright); margin-top: 5px; text-align: center;">
+            ${a.caption}
+          </div>
+        </div>
+        <div class="article-body">
+          <h3>${a.body1Title}</h3>
+          <p>${a.body1}</p>
+          <div class="recessed-slot code-box font-code">${a.code}</div>
+          <h3>${a.body2Title}</h3>
+          <p>${a.body2}</p>
+        </div>
+        <div class="dotted-divider"></div>
+        <div>
+          <span class="font-ui" style="font-size: 9px; color: var(--text-muted); margin-right: 6px;">FILED UNDER:</span>
+          ${a.tags.map(t => `<span class="tag-chip">${t}</span>`).join('')}
+        </div>
+      `;
+
+      drawRetroFrame(document.getElementById('artFigCanvas'), a.theme, true);
+      document.querySelectorAll('#writingIndexList .list-row').forEach(el => {
+        el.classList.toggle('active', el.dataset.selectArt === currentArticleId);
+      });
+    }
+
+    function renderOptics() {
+      const grid = document.getElementById('opticsGrid');
+      grid.innerHTML = OPTICS_ROLL.map(f => `
+        <div class="optics-card bevel-box" data-inspect-opt="${f.id}">
+          <div class="optics-img recessed-slot">
+            <canvas id="opt-${f.id}" width="260" height="170"></canvas>
+            <div class="scanline-overlay"></div>
+          </div>
+          <div class="font-ui" style="color: #eef6fc; margin-bottom: 2px;">${f.title}</div>
+          <div style="font-size: 10px; color: var(--steel-bright);">${f.exif}</div>
+        </div>
+      `).join('');
+      OPTICS_ROLL.forEach(f => drawRetroFrame(document.getElementById('opt-' + f.id), f.theme, true));
+    }
+
+    /* ==========================================================================
+       6. LAB TOOL: 2002 PHOTO DITHER & TEXTURE PROCESSOR
+       ========================================================================== */
+    const labSrcCanvas = document.createElement('canvas');
+    labSrcCanvas.width = 320; labSrcCanvas.height = 240;
+    const sampleThemes = ['hdd', 'concrete', 'lens', 'rack'];
+    let sampleIdx = 0;
+    let labScanlines = true;
+    let labSplitMode = false;
+
+    function loadLabSample(idx) {
+      labSrcCanvas.width = 320; labSrcCanvas.height = 240;
+      drawRetroFrame(labSrcCanvas, sampleThemes[idx % sampleThemes.length], false);
+      runDitherProcessor();
+    }
+
+    function runDitherProcessor() {
+      const out = document.getElementById('ditherOutCanvas');
+      const orig = document.getElementById('ditherOrigCanvas');
+      const scale = parseInt(document.getElementById('rngScale').value, 10);
+      const ditherPct = parseInt(document.getElementById('rngDither').value, 10);
+      const contrast = parseFloat(document.getElementById('rngContrast').value);
+      const palette = document.getElementById('selPalette').value;
+
+      document.getElementById('lblScale').textContent = scale + 'x';
+      document.getElementById('lblDither').textContent = ditherPct + '%';
+      document.getElementById('lblContrast').textContent = contrast.toFixed(2);
+
+      const sw = labSrcCanvas.width, sh = labSrcCanvas.height;
+      if (labSplitMode) {
+        orig.style.display = 'block';
+        orig.width = sw; orig.height = sh;
+        orig.getContext('2d').drawImage(labSrcCanvas, 0, 0);
+        orig.style.maxWidth = '48%';
+        out.style.maxWidth = '48%';
+      } else {
+        orig.style.display = 'none';
+        out.style.maxWidth = '100%';
+      }
+
+      const pw = Math.max(32, Math.floor(sw / scale));
+      const ph = Math.max(24, Math.floor(sh / scale));
+      const tmp = document.createElement('canvas');
+      tmp.width = pw; tmp.height = ph;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(labSrcCanvas, 0, 0, pw, ph);
+
+      const img = tctx.getImageData(0, 0, pw, ph);
+      const d = img.data;
+      const dStrength = (ditherPct / 100) * 68;
+
+      for (let y = 0; y < ph; y++) {
+        for (let x = 0; x < pw; x++) {
+          const i = (y * pw + x) * 4;
+          let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          lum = (lum - 128) * contrast + 128;
+          if (ditherPct > 0) {
+            const thresh = (BAYER4[y & 3][x & 3] / 16 - 0.5) * dStrength;
+            lum = Math.round((lum + thresh) / 40) * 40;
+          }
+          lum = Math.max(0, Math.min(255, lum));
+          const t = lum / 255;
+
+          if (palette === 'spacex') {
+            d[i] = Math.round(14 + t * 185);
+            d[i + 1] = Math.round(45 + t * 195);
+            d[i + 2] = Math.round(92 + t * 163);
+          } else if (palette === 'steel') {
+            d[i] = Math.round(12 + t * 170);
+            d[i + 1] = Math.round(20 + t * 198);
+            d[i + 2] = Math.round(30 + t * 218);
+          } else if (palette === 'olive') {
+            d[i] = Math.round(18 + t * 145);
+            d[i + 1] = Math.round(24 + t * 158);
+            d[i + 2] = Math.round(16 + t * 115);
+          } else {
+            d[i] = Math.round(20 + t * 230);
+            d[i + 1] = Math.round(16 + t * 208);
+            d[i + 2] = Math.round(12 + t * 164);
+          }
+        }
+      }
+      tctx.putImageData(img, 0, 0);
+
+      out.width = sw; out.height = sh;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = false;
+      octx.drawImage(tmp, 0, 0, sw, sh);
+
+      if (labScanlines) {
+        octx.fillStyle = 'rgba(5, 10, 16, 0.35)';
+        for (let y = 0; y < sh; y += 2) octx.fillRect(0, y, sw, 1);
+      }
+    }
+
+    /* ==========================================================================
+       7. 3AM MECHANICAL SOUND PAD + PIXEL OSCILLOSCOPE
+       ========================================================================== */
+    let scopeAmp = 2, scopeFreq = 0.08, scopePhase = 0;
+
+    function triggerPad(kind) {
+      const ctx = getAudioCtx();
+      const lbl = document.getElementById('padStatusText');
+      if (!ctx) {
+        lbl.textContent = 'WEB AUDIO UNAVAILABLE';
+        return;
+      }
+      const t = ctx.currentTime;
+
+      if (kind === 'static') {
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 0.14, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * 0.25;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.25, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        src.connect(g); g.connect(ctx.destination);
+        src.start(t);
+        scopeAmp = 38; scopeFreq = 0.7;
+        lbl.textContent = 'TRIGGERED: STATIC BURST';
+        return;
+      }
+
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+
+      if (kind === 'relay') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1400, t);
+        osc.frequency.exponentialRampToValueAtTime(190, t + 0.025);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+        osc.start(t); osc.stop(t + 0.035);
+        scopeAmp = 28; scopeFreq = 0.3;
+        lbl.textContent = 'TRIGGERED: RELAY CLICK';
+      } else if (kind === 'seek') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, t);
+        osc.frequency.exponentialRampToValueAtTime(52, t + 0.09);
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        osc.start(t); osc.stop(t + 0.11);
+        scopeAmp = 34; scopeFreq = 0.18;
+        lbl.textContent = 'TRIGGERED: DISK SEEK';
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1180, t);
+        osc.frequency.setValueAtTime(1640, t + 0.05);
+        g.gain.setValueAtTime(0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+        osc.start(t); osc.stop(t + 0.14);
+        scopeAmp = 26; scopeFreq = 0.4;
+        lbl.textContent = 'TRIGGERED: BEEP PULSE';
+      }
+    }
+
+    function loopScope() {
+      const c = document.getElementById('labScopeCanvas');
+      if (c) {
+        const ctx = c.getContext('2d');
+        const w = c.width, h = c.height;
+        ctx.fillStyle = '#090e14';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#182736';
+        for (let x = 0; x < w; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y < h; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.fillStyle = '#b8dcfa';
+        for (let x = 0; x < w; x += 3) {
+          const y = Math.round(h / 2 + Math.sin(x * scopeFreq + scopePhase) * scopeAmp);
+          ctx.fillRect(x, y, 2, 2);
+        }
+        scopePhase += 0.24;
+        scopeAmp = Math.max(2, scopeAmp * 0.93);
+      }
+      requestAnimationFrame(loopScope);
+    }
+
+    /* ==========================================================================
+       8. BOOTSTRAP ON WINDOW LOAD
+       ========================================================================== */
+    function updateClock() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      document.getElementById('clockReadout').textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} WIB`;
+    }
+
+    window.onload = function () {
+      initProceduralTextures();
+      renderHome();
+      renderProjects('ALL');
+      renderWritingIndex('ALL');
+      renderArticle(ARTICLES[0].id);
+      renderOptics();
+      loadLabSample(0);
+      updateClock();
+      setInterval(updateClock, 1000);
+      loopScope();
+
+      // Navigation tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      // Audio & CRT Texture toggles
+      document.getElementById('audioToggle').addEventListener('click', function () {
+        audioOn = !audioOn;
+        this.textContent = audioOn ? 'ON' : 'OFF';
+        this.classList.toggle('on', audioOn);
+        if (audioOn) playClickSfx('click');
+      });
+
+      document.getElementById('texToggle').addEventListener('click', function () {
+        const off = !document.body.classList.contains('crt-tex-off');
+        document.body.classList.toggle('crt-tex-off', off);
+        this.textContent = off ? 'OFF' : 'ON';
+        this.classList.toggle('on', !off);
+        playClickSfx('click');
+      });
+
+      // Hero briefing selectors
+      document.querySelectorAll('.sel-thumb').forEach(el => {
+        el.addEventListener('click', () => {
+          playClickSfx('click');
+          setBriefing(parseInt(el.dataset.brief, 10));
+        });
+      });
+
+      // Delegated clicks
+      document.body.addEventListener('click', (e) => {
+        const jump = e.target.closest('[data-jump]');
+        if (jump) { switchView(jump.dataset.jump); return; }
+
+        const openArt = e.target.closest('[data-open-art]');
+        if (openArt) {
+          switchView('writing');
+          renderArticle(openArt.dataset.openArt);
+          return;
+        }
+
+        const selArt = e.target.closest('[data-select-art]');
+        if (selArt) {
+          playClickSfx('click');
+          renderArticle(selArt.dataset.selectArt);
+          return;
+        }
+
+        const inspProj = e.target.closest('[data-inspect-proj]');
+        if (inspProj) {
+          const p = PROJECTS.find(x => x.id === inspProj.dataset.inspectProj);
+          if (p) {
+            openModal(`FEATURE INSPECT | ${p.title.toUpperCase()}`, `
+              <div class="font-pixel" style="font-size: 8px; color: var(--amber); margin-bottom: 6px;">TRACK: ${p.track} | STATUS: ${p.status}</div>
+              <p style="margin: 0 0 8px;">${p.summary}</p>
+              <p style="margin: 0 0 8px; color: var(--text-muted);">${p.notes}</p>
+              <table class="spec-table">${p.specs.map(s => `<tr><td>${s[0]}</td><td>${s[1]}</td></tr>`).join('')}</table>
+            `);
+          }
+          return;
+        }
+
+        const inspOpt = e.target.closest('[data-inspect-opt]');
+        if (inspOpt) {
+          const f = OPTICS_ROLL.find(x => x.id === inspOpt.dataset.inspectOpt);
+          if (f) {
+            openModal(`OPTICS INSPECT | ${f.title.toUpperCase()}`, `
+              <div class="recessed-slot" style="padding: 6px; margin-bottom: 8px;">
+                <canvas id="modalOptCanvas" width="520" height="240" style="width: 100%; height: 230px; display: block; image-rendering: pixelated;"></canvas>
+              </div>
+              <div class="font-ui" style="color: var(--ice-accent); margin-bottom: 4px;">EXIF | ${f.exif}</div>
+              <p style="margin: 0; color: var(--text-muted);">${f.note}</p>
+            `);
+            drawRetroFrame(document.getElementById('modalOptCanvas'), f.theme, true);
+          }
+          return;
+        }
+      });
+
+      // Project & Writing filters
+      document.querySelectorAll('#projectFilterBar .hw-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playClickSfx('click');
+          document.querySelectorAll('#projectFilterBar .hw-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderProjects(btn.dataset.pfilter);
+        });
+      });
+
+      document.querySelectorAll('#writingFilterBar .hw-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playClickSfx('click');
+          document.querySelectorAll('#writingFilterBar .hw-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderWritingIndex(btn.dataset.wcat);
+        });
+      });
+
+      // Modal close
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('inspectModal').addEventListener('click', (e) => {
+        if (e.target.id === 'inspectModal') closeModal();
+      });
+
+      // Lab Photo Ditherer controls
+      document.getElementById('labPhotoInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 380;
+            const ratio = Math.min(1, maxW / img.width);
+            labSrcCanvas.width = Math.round(img.width * ratio);
+            labSrcCanvas.height = Math.round(img.height * ratio);
+            labSrcCanvas.getContext('2d').drawImage(img, 0, 0, labSrcCanvas.width, labSrcCanvas.height);
+            runDitherProcessor();
+          };
+          img.src = ev.target.result;
+        };
+        r.readAsDataURL(file);
+      });
+
+      ['rngScale', 'rngDither', 'rngContrast', 'selPalette'].forEach(id => {
+        document.getElementById(id).addEventListener('input', runDitherProcessor);
+      });
+
+      document.getElementById('btnScanToggle').addEventListener('click', function () {
+        labScanlines = !labScanlines;
+        this.textContent = labScanlines ? 'SCANLINES: ON' : 'SCANLINES: OFF';
+        this.classList.toggle('active', labScanlines);
+        playClickSfx('click');
+        runDitherProcessor();
+      });
+
+      document.getElementById('btnSampleCycle').addEventListener('click', () => {
+        sampleIdx = (sampleIdx + 1) % sampleThemes.length;
+        playClickSfx('click');
+        loadLabSample(sampleIdx);
+      });
+
+      document.getElementById('modeFullBtn').addEventListener('click', function () {
+        labSplitMode = false;
+        this.classList.add('active');
+        document.getElementById('modeSplitBtn').classList.remove('active');
+        runDitherProcessor();
+      });
+
+      document.getElementById('modeSplitBtn').addEventListener('click', function () {
+        labSplitMode = true;
+        this.classList.add('active');
+        document.getElementById('modeFullBtn').classList.remove('active');
+        runDitherProcessor();
+      });
+
+      document.getElementById('btnDownloadPng').addEventListener('click', () => {
+        playClickSfx('click');
+        const a = document.createElement('a');
+        a.download = 'archive-2002-processed.png';
+        a.href = document.getElementById('ditherOutCanvas').toDataURL('image/png');
+        a.click();
+      });
+
+      // 3AM Sound Pad
+      document.querySelectorAll('[data-pad]').forEach(btn => {
+        btn.addEventListener('click', () => triggerPad(btn.dataset.pad));
+      });
+
+      // Dispatch Form
+      document.getElementById('dispatchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        playClickSfx('modal');
+        const from = document.getElementById('dispFrom').value.trim();
+        const box = document.getElementById('dispConfirm');
+        box.style.display = 'block';
+        box.textContent = `DISPATCH LOGGED | FROM: ${from} | TIME: ${new Date().toLocaleTimeString()}`;
+        e.target.reset();
+      });
+    };
+  </script>
+</body>
+</html>

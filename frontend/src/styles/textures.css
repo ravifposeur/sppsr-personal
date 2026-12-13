@@ -1,0 +1,410 @@
+/* ==========================================================================
+   TEXTURES, ARCHITECTURAL VOID, MACHINED METAL & RETROIMAGE WIPES
+   ========================================================================== */
+
+/* Richer 2Advanced Architectural Outer Void (dot-matrix + blueprint hairlines + steel atmosphere) */
+.void-matrix {
+  background-color: var(--void-bg);
+  background-image:
+    radial-gradient(var(--grid-dot) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-hairline) 1px, transparent 1px),
+    radial-gradient(ellipse 75% 50% at 50% 24%, rgba(43, 63, 84, 0.38) 0%, rgba(14, 19, 24, 0) 74%);
+  background-size: 12px 12px, 120px 120px, 120px 120px, 100% 100%;
+  background-position: 0 0, center top, center top, center top;
+}
+
+/* Dark textured reading viewport with subtle 1px horizontal scanline weave */
+.scanline-weave {
+  background-color: var(--read-bg);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.024) 0px,
+    rgba(255, 255, 255, 0.024) 1px,
+    rgba(0, 0, 0, 0.17) 1px,
+    rgba(0, 0, 0, 0.17) 2px
+  );
+}
+
+/* Bitmap 2x2 pixel micro-dither for recessed metal wells */
+.metal-dither {
+  background-color: var(--metal-dark);
+  background-image:
+    linear-gradient(45deg, rgba(108, 138, 166, 0.08) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(108, 138, 166, 0.08) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.25) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.25) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+}
+
+/* Fine micro-pixel grid for recessed code wells */
+.micro-grid {
+  background-color: var(--metal-groove);
+  background-image:
+    linear-gradient(to right, rgba(108, 138, 166, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(108, 138, 166, 0.07) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+/* Stepped machined steel surface */
+.steel-plate {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      rgba(0, 0, 0, 0.08) 1px,
+      rgba(0, 0, 0, 0.08) 2px
+    ),
+    linear-gradient(
+      to bottom,
+      var(--metal-ridge) 0%,
+      var(--metal-mid) 45%,
+      var(--metal-dark) 100%
+    );
+}
+
+/* 1px Buffer Rule: Raised machined plate */
+.bevel-raised {
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-groove);
+  border-bottom: 1px solid var(--metal-groove);
+}
+
+/* Double-nested outer bevel with dark cut line */
+.bevel-machined {
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-groove);
+  border-bottom: 1px solid var(--metal-groove);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.08),
+    inset -1px -1px 0 rgba(5, 8, 11, 0.75);
+}
+
+/* 1px Buffer Rule: Recessed viewport well */
+.bevel-recessed {
+  border-top: 1px solid var(--metal-groove);
+  border-left: 1px solid var(--metal-groove);
+  border-right: 1px solid var(--metal-hi);
+  border-bottom: 1px solid var(--metal-hi);
+  box-shadow: inset 1px 1px 0 var(--metal-cut);
+}
+
+/* 3px Machined Horizontal Seam Channel */
+.seam-buffer-h {
+  height: 3px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-cut) 0px,
+    var(--metal-cut) 1px,
+    var(--metal-groove) 1px,
+    var(--metal-groove) 2px,
+    var(--metal-hi) 2px,
+    var(--metal-hi) 3px
+  );
+}
+
+/* 1px dotted track/rail divider */
+.dotted-rail-h {
+  height: 1px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--metal-hi) 0px,
+    var(--metal-hi) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.7;
+}
+
+/* Heavy 45-deg armored louver notches */
+.louver-notches {
+  background-image: repeating-linear-gradient(
+    -52deg,
+    var(--metal-cut) 0px,
+    var(--metal-cut) 1px,
+    var(--metal-hi) 1px,
+    var(--metal-hi) 2px,
+    var(--metal-mid) 2px,
+    var(--metal-mid) 11px,
+    var(--metal-dark) 11px,
+    var(--metal-dark) 13px,
+    var(--metal-groove) 13px,
+    var(--metal-groove) 17px
+  );
+}
+
+/* Pure bitmap pixel HUD rendering (NO SVG filter on < 14px text) */
+.hud-pixel {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+  font-smooth: never;
+  text-rendering: geometricPrecision;
+  text-shadow: 1px 1px 0 var(--metal-cut);
+}
+
+/* Large >= 24px Bold Display Header Analog Filter (safe for thick stems) */
+.xp-crisp-display {
+  filter: url(#xp-crisp);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-shadow:
+    -0.5px 0 rgba(255, 75, 75, 0.18),
+    0.5px 0 rgba(70, 210, 255, 0.2);
+}
+
+/* Hard-lock flash for tab switches (Rule 02) */
+@keyframes hard-lock-flash {
+  0% {
+    filter: brightness(1.65);
+  }
+  50% {
+    filter: brightness(1.2);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+.tab-lock {
+  animation: hard-lock-flash 90ms steps(2, end) both;
+}
+
+/* ==========================================================================
+   <RetroImage> ALWAYS-ON BAYER 4X4 + 2001 VIEWFINDER HUD OVERLAY
+   ========================================================================== */
+.retro-img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--metal-groove);
+  cursor: crosshair;
+  user-select: none;
+}
+
+.retro-img__base,
+.retro-img__dither {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.retro-img__base {
+  object-fit: cover;
+  object-position: center;
+}
+
+.retro-img__dither {
+  image-rendering: pixelated;
+}
+
+.retro-img__scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 1px,
+    rgba(6, 10, 15, 0.34) 1px,
+    rgba(6, 10, 15, 0.34) 2px
+  );
+}
+
+/* Tactical Viewfinder Overlay (+ crosshairs, corner brackets, directional arrows) */
+.retro-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: rgba(212, 232, 248, 0.88);
+}
+
+/* Always-present subtle corner registration '+' marks */
+.retro-hud__plus {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  color: rgba(186, 214, 238, 0.42);
+  text-shadow: 1px 1px 0 rgba(5, 8, 11, 0.9);
+  transition: color 90ms steps(2, end), transform 90ms steps(2, end);
+}
+
+.retro-hud__plus--tl { top: 4px; left: 5px; }
+.retro-hud__plus--tr { top: 4px; right: 5px; }
+.retro-hud__plus--bl { bottom: 4px; left: 5px; }
+.retro-hud__plus--br { bottom: 4px; right: 5px; }
+
+/* Corner L-brackets that snap in on hover */
+.retro-hud__bracket {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+  transition: opacity 90ms steps(2, end);
+}
+
+.retro-hud__bracket--tl {
+  top: 10px;
+  left: 10px;
+  border-top: 1px solid var(--scope-trace);
+  border-left: 1px solid var(--scope-trace);
+}
+
+.retro-hud__bracket--tr {
+  top: 10px;
+  right: 10px;
+  border-top: 1px solid var(--scope-trace);
+  border-right: 1px solid var(--scope-trace);
+}
+
+.retro-hud__bracket--bl {
+  bottom: 10px;
+  left: 10px;
+  border-bottom: 1px solid var(--scope-trace);
+  border-left: 1px solid var(--scope-trace);
+}
+
+.retro-hud__bracket--br {
+  bottom: 10px;
+  right: 10px;
+  border-bottom: 1px solid var(--scope-trace);
+  border-right: 1px solid var(--scope-trace);
+}
+
+/* Crisp diagonal vector arrows (2Advanced pointing motif) */
+.retro-hud__arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: rgba(111, 195, 255, 0.85);
+  opacity: 0;
+  transition: opacity 90ms steps(2, end);
+}
+
+/* Center horizontal pointer reticle: » + « */
+.retro-hud__center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 90ms steps(2, end), gap 90ms steps(2, end);
+}
+
+.retro-hud__reticle {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1;
+  color: #e8f3fc;
+  text-shadow: 1px 1px 0 var(--metal-cut);
+}
+
+.retro-hud__arrow-h {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--signal-accent);
+  text-shadow: 1px 1px 0 var(--metal-cut);
+}
+
+.retro-hud__coords {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 5px 1px;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--scope-trace);
+  background-color: rgba(8, 12, 16, 0.84);
+  border: 1px solid var(--metal-hi);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 90ms steps(2, end);
+}
+
+/* Hover state: keeps Bayer 4x4 intact, snaps in tactical HUD markers & arrows */
+.retro-img:hover .retro-hud__plus {
+  color: var(--signal-accent);
+}
+
+.retro-img:hover .retro-hud__bracket,
+.retro-img:hover .retro-hud__arrows,
+.retro-img:hover .retro-hud__coords {
+  opacity: 1;
+}
+
+.retro-img:hover .retro-hud__center {
+  opacity: 1;
+  gap: 5px;
+}
+
+/* Compact thumb adjustment so narrow cross-seam frames stay crisp & uncluttered */
+.retro-img--thumb .retro-hud__arrows {
+  display: none;
+}
+
+.retro-img--thumb .retro-hud__bracket {
+  width: 7px;
+  height: 7px;
+}
+
+.retro-img--thumb .retro-hud__bracket--tl { top: 6px; left: 6px; }
+.retro-img--thumb .retro-hud__bracket--tr { top: 6px; right: 6px; }
+.retro-img--thumb .retro-hud__bracket--bl { bottom: 6px; left: 6px; }
+.retro-img--thumb .retro-hud__bracket--br { bottom: 6px; right: 6px; }
+
+.retro-img--thumb .retro-hud__reticle {
+  font-size: 13px;
+}
+
+.retro-img__tag {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 2px 5px 1px;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--read-ink);
+  background-color: rgba(11, 16, 22, 0.86);
+  border: 1px solid var(--metal-hi);
+  pointer-events: none;
+}
+
+/* Respect MOTION: OFF and reduced-motion preference instantly (Rule 02) */
+html[data-motion='off'] .retro-hud__plus,
+html[data-motion='off'] .retro-hud__bracket,
+html[data-motion='off'] .retro-hud__arrows,
+html[data-motion='off'] .retro-hud__center,
+html[data-motion='off'] .retro-hud__coords,
+html[data-motion='off'] .tab-lock {
+  transition-duration: 0ms !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retro-hud__plus,
+  .retro-hud__bracket,
+  .retro-hud__arrows,
+  .retro-hud__center,
+  .retro-hud__coords,
+  .tab-lock {
+    transition-duration: 0ms !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,45 @@
+:root {
+  /* 2Advanced Dark Steel-Blue Palette */
+  --void-bg: #0e1318;
+  --chassis-base: #161f28;
+  --steel-mid: #233445;
+  --steel-bright: #385570;
+  --read-bg: #111820;
+  --read-ink: #ccd6e0;
+  --read-muted: #7d94aa;
+  --bevel-hi: #5f82a3;
+  --bevel-lo: #080c10;
+  --signal-accent: #d9622b;
+  --scope-trace: #6fc3ff;
+  --scope-fault: #ff6433;
+
+  /* Machined 2Advanced Metallic Steps */
+  --metal-hi: #6c8aa6;
+  --metal-ridge: #45617c;
+  --metal-mid: #2b3f54;
+  --metal-dark: #18232e;
+  --metal-groove: #0b1016;
+  --metal-cut: #05080b;
+
+  /* Ice-Silver Logo Plate (SpaceX 2002 High-Contrast Surface) */
+  --ice-top: #dce5ee;
+  --ice-mid: #bfd0e0;
+  --ice-bot: #9fb3c8;
+  --ice-hi: #f2f7fc;
+  --ice-lo: #4a637c;
+
+  /* Outer Dot-Matrix & Drafting Blueprint Grid */
+  --grid-dot: #31475d;
+  --grid-hairline: rgba(95, 130, 163, 0.08);
+
+  /* Authentic 2001-2002 Typography Stacks */
+  --font-body: Tahoma, Verdana, Geneva, "Liberation Sans", sans-serif;
+  --font-mono: "Lucida Console", "Courier New", "Liberation Mono", monospace;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Nimbus Sans Narrow", sans-serif;
+  --font-pixel: "Silkscreen", "04b03", "Lucida Console", monospace;
+
+  /* Scaled Desktop Chassis Metrics (Comfortable at 100% Modern Zoom) */
+  --chassis-width: 1040px;
+  --telemetry-height: 32px;
+  --divider-width: 6px;
+}

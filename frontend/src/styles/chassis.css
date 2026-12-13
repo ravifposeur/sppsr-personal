@@ -1,0 +1,908 @@
+/* ==========================================================================
+   CHASSIS LAYOUT (PASS 1+2: 1040PX MACHINED FRAME, SLANTED HEADER & SEAM STRIP)
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--void-bg);
+  color: var(--read-ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.62;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Architectural Outer Viewport with Full-Width Flanking Rails (2Advanced DNA) */
+.app-viewport {
+  position: relative;
+  min-height: 100vh;
+  padding: 26px 40px 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+/* Full-width architectural horizontal steel guide bands in outer void */
+.app-viewport::before,
+.app-viewport::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-cut) 0px,
+    var(--metal-cut) 1px,
+    rgba(108, 138, 166, 0.35) 1px,
+    rgba(108, 138, 166, 0.35) 2px,
+    rgba(24, 35, 46, 0.85) 2px,
+    rgba(18, 27, 36, 0.92) 15px,
+    var(--metal-cut) 15px,
+    var(--metal-cut) 17px,
+    rgba(95, 130, 163, 0.25) 17px,
+    rgba(95, 130, 163, 0.25) 18px
+  );
+  z-index: 0;
+}
+
+.app-viewport::before {
+  top: 32px;
+}
+
+.app-viewport::after {
+  bottom: 46px;
+}
+
+/* Outer Machined Metallic Instrument Casing (1040px) */
+.chassis-frame {
+  position: relative;
+  z-index: 1;
+  width: var(--chassis-width);
+  padding: 3px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-hi) 0%,
+    var(--metal-mid) 16%,
+    var(--metal-dark) 84%,
+    var(--metal-groove) 100%
+  );
+  border-top: 1px solid #88a7c4;
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-groove);
+  border-bottom: 1px solid var(--metal-groove);
+  outline: 1px solid var(--metal-cut);
+}
+
+.chassis-core {
+  background-color: var(--chassis-base);
+  border-top: 1px solid var(--metal-groove);
+  border-left: 1px solid var(--metal-groove);
+  border-right: 1px solid var(--metal-hi);
+  border-bottom: 1px solid var(--metal-hi);
+}
+
+/* ==========================================================================
+   TOP MACHINED BEZEL ASSEMBLY (04-bevel-corner.png DNA)
+   ========================================================================== */
+.bezel-crown {
+  height: 9px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-hi) 0px,
+    var(--metal-hi) 1px,
+    var(--metal-ridge) 1px,
+    var(--metal-mid) 6px,
+    var(--metal-dark) 8px,
+    var(--metal-cut) 9px
+  );
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+}
+
+.bezel-crown__notch-l {
+  width: 82px;
+  background: linear-gradient(
+    to bottom,
+    #88a7c4 0px,
+    var(--metal-ridge) 2px,
+    var(--metal-mid) 7px,
+    var(--metal-groove) 9px
+  );
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  border-right: 1px solid var(--metal-cut);
+}
+
+.bezel-crown__notch-r {
+  width: 110px;
+  background: linear-gradient(
+    to bottom,
+    #88a7c4 0px,
+    var(--metal-ridge) 2px,
+    var(--metal-mid) 7px,
+    var(--metal-groove) 9px
+  );
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.bezel-trough {
+  height: 3px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-cut) 0px,
+    var(--metal-groove) 2px,
+    var(--metal-hi) 3px
+  );
+}
+
+.bezel-louver-band {
+  height: 18px;
+  display: grid;
+  grid-template-columns: 126px 1fr 144px;
+  background-color: var(--metal-groove);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.bezel-louver-ribs {
+  border-right: 1px solid var(--metal-cut);
+  box-shadow: inset 0 1px 0 var(--metal-hi), inset 0 -1px 0 var(--metal-groove);
+}
+
+.bezel-louver-strip {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-groove);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--read-ink);
+}
+
+.bezel-louver-cap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 10px;
+  background-color: var(--metal-groove);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--read-muted);
+}
+
+.grip-pips {
+  width: 9px;
+  height: 9px;
+  background-image: radial-gradient(var(--metal-hi) 1px, transparent 1px);
+  background-size: 3px 3px;
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   TOP TELEMETRY BAR (32PX, BARE ICON WITHOUT RECTANGLE WRAPPER)
+   ========================================================================== */
+.telemetry-bar {
+  height: var(--telemetry-height);
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      rgba(0, 0, 0, 0.1) 1px,
+      rgba(0, 0, 0, 0.1) 2px
+    ),
+    linear-gradient(
+      to bottom,
+      var(--metal-mid) 0%,
+      var(--chassis-base) 100%
+    );
+  border-top: 1px solid var(--metal-hi);
+  border-bottom: 1px solid var(--metal-groove);
+}
+
+.telemetry-left,
+.telemetry-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+}
+
+/* Bare icon directly in bar (no enclosing rectangle) */
+.brand-icon-bare {
+  display: block;
+  height: 16px;
+  width: auto;
+  object-fit: contain;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background-color: var(--signal-accent);
+  border: 1px solid var(--metal-cut);
+}
+
+.telemetry-readout {
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--read-ink);
+  white-space: nowrap;
+}
+
+.telemetry-sep {
+  color: var(--metal-hi);
+  font-size: 10px;
+  line-height: 1;
+  user-select: none;
+}
+
+/* Mechanical Switches (Pure Silkscreen 10px) */
+.mech-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 21px;
+  padding: 0 6px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-dark) 0%,
+    var(--metal-groove) 100%
+  );
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--read-muted);
+}
+
+.mech-switch:hover {
+  background: var(--metal-mid);
+  color: var(--read-ink);
+}
+
+.mech-switch:active {
+  border-top: 1px solid var(--metal-groove);
+  border-left: 1px solid var(--metal-groove);
+  border-right: 1px solid var(--metal-hi);
+  border-bottom: 1px solid var(--metal-hi);
+}
+
+.mech-switch__label {
+  color: var(--read-muted);
+}
+
+.mech-switch__val {
+  color: var(--read-ink);
+  padding: 2px 4px 1px;
+  background-color: var(--metal-mid);
+  border: 1px solid var(--metal-cut);
+}
+
+.mech-switch[data-active='true'] .mech-switch__val {
+  background: linear-gradient(
+    to bottom,
+    var(--steel-bright) 0%,
+    var(--metal-mid) 100%
+  );
+  color: #e6eff8;
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.mech-switch--accent[data-active='true'] .mech-switch__val {
+  background: var(--signal-accent);
+  color: #0b1016;
+  text-shadow: none;
+}
+
+/* ==========================================================================
+   ASYMMETRIC MAIN SPLIT: 73% LEFT STAGE / 6PX STEEL DIVIDER / 27% RIGHT WING
+   1032px core inner width -> 750px (72.7%) + 6px + 276px (26.7%)
+   ========================================================================== */
+.main-split {
+  display: grid;
+  grid-template-columns: 750px var(--divider-width) 1fr;
+  min-height: 670px;
+  background-color: var(--chassis-base);
+}
+
+/* 73% Left Operational Stage */
+.left-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background-color: var(--chassis-base);
+}
+
+/* ==========================================================================
+   PASS 2: SLANTED DIAGONAL HEADER BANNER & TIGHT TRAPEZOIDAL TABS
+   ========================================================================== */
+.stage-header-shell {
+  position: relative;
+  min-height: 196px;
+  padding: 0 20px 44px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.02) 0px,
+      rgba(255, 255, 255, 0.02) 1px,
+      rgba(0, 0, 0, 0.14) 1px,
+      rgba(0, 0, 0, 0.14) 2px
+    ),
+    linear-gradient(
+      128deg,
+      #2d455e 0%,
+      #24384c 34%,
+      #1a2837 64%,
+      #131d27 100%
+    );
+  border-bottom: 1px solid var(--metal-cut);
+  overflow: hidden;
+}
+
+/* Diagonal Chamfered Top-Right Accent Facet (SpaceX 2002 / 2Advanced DNA) */
+.header-diagonal-facet {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 310px;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    rgba(56, 85, 112, 0.34) 0%,
+    rgba(24, 35, 46, 0.18) 100%
+  );
+  clip-path: polygon(82px 0, 100% 0, 100% 100%, 0 100%);
+  border-left: 1px solid rgba(108, 138, 166, 0.32);
+  pointer-events: none;
+}
+
+/* Subtle horizontal architectural ruler hairlines inside header */
+.header-ruler {
+  position: absolute;
+  left: 24px;
+  right: 20px;
+  top: 66px;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    rgba(108, 138, 166, 0.45) 0%,
+    rgba(108, 138, 166, 0.18) 70%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* Top Row: Compact Ice-Silver SUPERPOSEUR Logo Plate + Tight Trapezoidal Nav Tabs */
+.header-nav-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Compact Sleek Ice-Silver Logo Plate (#dce5ee -> #9fb3c8) */
+.logo-plate-cut {
+  padding: 0 1px 1px 0;
+  background-color: var(--metal-cut);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  flex-shrink: 0;
+}
+
+.logo-plate {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 24px 7px 12px;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(255, 255, 255, 0.22) 1px,
+      rgba(74, 99, 124, 0.06) 1px,
+      rgba(74, 99, 124, 0.06) 2px
+    ),
+    linear-gradient(
+      to bottom,
+      var(--ice-top) 0%,
+      var(--ice-mid) 52%,
+      var(--ice-bot) 100%
+    );
+  border-top: 1px solid var(--ice-hi);
+  border-left: 1px solid var(--ice-hi);
+  border-bottom: 1px solid var(--ice-lo);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%);
+  box-shadow: inset 0 -1px 0 rgba(74, 99, 124, 0.55);
+}
+
+.logo-plate img {
+  display: block;
+  height: 20px;
+  width: auto;
+}
+
+/* Tight Trapezoidal Tabs (refs/crops/02-slanted-tabs.png DNA) */
+.trapezoid-nav {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  padding-top: 0;
+}
+
+.trap-tab-cut {
+  padding: 0 1px 1px 1px;
+  background-color: var(--metal-cut);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+
+.trap-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 16px 0 11px;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--read-muted);
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.trap-tab:hover {
+  color: var(--read-ink);
+  background: linear-gradient(
+    to bottom,
+    var(--metal-ridge) 0%,
+    var(--metal-mid) 100%
+  );
+}
+
+.trap-tab[aria-current='page'] {
+  color: #edf4fb;
+  background: linear-gradient(
+    to bottom,
+    var(--steel-bright) 0%,
+    var(--metal-mid) 100%
+  );
+  border-top: 2px solid var(--signal-accent);
+}
+
+.trap-tab__pip {
+  width: 4px;
+  height: 4px;
+  background-color: var(--metal-hi);
+  opacity: 0.55;
+}
+
+.trap-tab[aria-current='page'] .trap-tab__pip {
+  background-color: var(--signal-accent);
+  opacity: 1;
+}
+
+/* Minimalist Bold Hero Display Block (Strong Typographic Anchor + Negative Space) */
+.header-hero {
+  position: relative;
+  z-index: 2;
+  padding: 26px 0 0 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.header-kicker {
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  color: var(--scope-trace);
+}
+
+.header-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #e4edf6;
+}
+
+.header-lead {
+  margin: 4px 0 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--read-muted);
+  max-width: 44ch;
+}
+
+/* ==========================================================================
+   PASS 2: CROSS-SEAM PHOTO STRIP (3 <RetroImage> OVERLAPPING HEADER-BODY SEAM)
+   ========================================================================== */
+.seam-strip-zone {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 22px;
+  margin-top: -36px;
+  margin-bottom: 10px;
+  pointer-events: none;
+}
+
+.seam-strip-deck {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.seam-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seam-thumb-frame {
+  width: 124px;
+  height: 70px;
+  padding: 2px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-hi) 0%,
+    var(--metal-mid) 50%,
+    var(--metal-groove) 100%
+  );
+  border-top: 1px solid #88a7c4;
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+  outline: 1px solid var(--metal-cut);
+}
+
+.seam-thumb-frame.is-selected {
+  outline: 1px solid var(--signal-accent);
+}
+
+/* ==========================================================================
+   LOWER READING VIEWPORT (GENEROUS NEGATIVE SPACE, TAHOMA 13PX)
+   ========================================================================== */
+.stage-viewport-wrap {
+  flex: 1;
+  padding: 0 10px 118px;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--metal-dark);
+}
+
+.stage-viewport {
+  flex: 1;
+  padding: 22px 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.entry-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+}
+
+.entry-header-bar__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--read-ink);
+  text-shadow: 1px 1px 0 var(--metal-cut);
+}
+
+.entry-header-bar__meta {
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--scope-trace);
+}
+
+.entry-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--read-muted);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--metal-mid);
+}
+
+.tag-badge {
+  padding: 3px 6px 2px;
+  background-color: var(--metal-mid);
+  color: var(--read-ink);
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.copy-block {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.64;
+  color: var(--read-ink);
+  max-width: 62ch;
+}
+
+.copy-muted {
+  color: var(--read-muted);
+}
+
+/* Recessed 1px Code Well (Lucida Console 12px) */
+.code-well {
+  margin: 2px 0;
+  padding: 13px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.56;
+  color: var(--read-ink);
+  overflow-x: auto;
+}
+
+.code-well .accent {
+  color: var(--signal-accent);
+}
+
+.code-well .trace {
+  color: var(--scope-trace);
+}
+
+.code-well .dim {
+  color: var(--read-muted);
+}
+
+/* Compact Inline Architecture Index */
+.arch-log-section {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--metal-mid);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.arch-log-heading {
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--read-muted);
+}
+
+.arch-log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.arch-log-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--read-ink);
+}
+
+.arch-log-item__lead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.arch-log-item__bullet {
+  color: var(--signal-accent);
+  flex-shrink: 0;
+}
+
+.arch-log-item__date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--read-muted);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   6PX MACHINED STEEL CENTER DIVIDER (STEPPED METALLIC SPINE)
+   ========================================================================== */
+.center-divider {
+  position: relative;
+  width: var(--divider-width);
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 1px,
+      rgba(0, 0, 0, 0.28) 1px,
+      rgba(0, 0, 0, 0.28) 4px
+    ),
+    linear-gradient(
+      to right,
+      var(--metal-groove) 0px,
+      var(--metal-groove) 1px,
+      var(--metal-hi) 1px,
+      var(--metal-hi) 2px,
+      var(--metal-mid) 2px,
+      var(--metal-mid) 4px,
+      var(--metal-dark) 4px,
+      var(--metal-dark) 5px,
+      var(--metal-groove) 5px,
+      var(--metal-groove) 6px
+    );
+}
+
+.center-divider::before,
+.center-divider::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: linear-gradient(
+    to right,
+    var(--metal-cut) 0px,
+    var(--metal-hi) 1px,
+    var(--metal-ridge) 2px,
+    var(--metal-mid) 4px,
+    var(--metal-cut) 6px
+  );
+  border-top: 1px solid var(--metal-hi);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.center-divider::before {
+  top: 0;
+}
+
+.center-divider::after {
+  bottom: 0;
+}
+
+/* ==========================================================================
+   27% FULL-HEIGHT RIGHT VERTICAL WING (<RetroImage> FULL BLEED + CAPTION BAR)
+   ========================================================================== */
+.right-wing {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  gap: 5px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--chassis-base) 12%,
+    var(--metal-dark) 100%
+  );
+  min-width: 0;
+}
+
+.wing-photo-bay {
+  flex: 1;
+  width: 100%;
+  min-height: 610px;
+  background-color: var(--metal-groove);
+  overflow: hidden;
+}
+
+.wing-caption-bar {
+  height: 28px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--read-ink);
+}
+
+.wing-caption-bar__muted {
+  color: var(--read-muted);
+}
+
+/* ==========================================================================
+   BOTTOM MACHINED STRUCTURAL RAIL
+   ========================================================================== */
+.bottom-bezel {
+  display: grid;
+  grid-template-columns: 1fr 104px;
+  height: 24px;
+  background-color: var(--metal-groove);
+  border-top: 1px solid var(--metal-cut);
+}
+
+.bottom-bezel__bar {
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-top: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--read-muted);
+}
+
+.bottom-bezel__notches {
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+}

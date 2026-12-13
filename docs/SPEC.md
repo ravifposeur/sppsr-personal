@@ -1,5 +1,10 @@
 # MASTER SPECIFICATION — 2ADVANCED DARK CONSOLE + CUSTOM CMS
 
+## 0. Brand & Identity Split
+- **Console Brand Name:** `SUPERPOSEUR` (displayed in the Top Telemetry Bar, Slanted Header logo slot, footer copyright, and browser `<title>`).
+- **Brand Assets Path:** `frontend/public/brand/logo-superposeur.svg` (header wordmark) and `frontend/public/brand/mark-32.png` (top-bar micro icon & favicon). If missing during Pass 1–2, render a sharp typographic placeholder styled after SpaceX 2002 / 2Advanced until user drops the final logo.
+- **Real Identity Placement:** Full legal name (**Ravif Gayuh Wicaksono**), backend engineering bio, experience, and formal contact links live explicitly inside the `ABOUT` view and `PROJECTS` case-study headers—keeping `INDEX`, `WRITING`, and `OPTICS` unified under the `SUPERPOSEUR` console persona.
+- 
 ## 1. Visual Direction & Color System (2Advanced Dark Steel-Blue)
 - **Atmosphere:** Dark metallic steel-blue & slate-charcoal cockpit engineered to make self-shot and curated photography pop cleanly.
 - **Photography Motif:** Urban geometry, concrete/glass architecture, open skies/horizons, night transit, and raw direct-flash retro-core snapshots (never PCBs, open HDDs, or server racks).

@@ -96,7 +96,8 @@ export function mountOverhangModule(
                   USR 00 ▪ PONG.EXE ▪ CPU 00
                 </span>
                 <div class="pong-hud__right">
-                  <span>MOUSE / ↑↓</span>
+                  <span class="pong-hint-desktop">MOUSE / ↑↓</span>
+                  <span class="pong-hint-mobile">DRAG / ▲▼</span>
                   <button type="button" class="pong-reset-btn hud-pixel" id="btn-pong-reset">
                     [RST]
                   </button>
@@ -104,6 +105,15 @@ export function mountOverhangModule(
               </div>
               <div class="pong-well bevel-recessed">
                 <canvas class="pong-canvas" id="pong-canvas" width="280" height="170"></canvas>
+              </div>
+              <div class="pong-touch-controls" aria-label="Mobile paddle controls">
+                <button type="button" class="pong-touch-btn hud-pixel" id="btn-pong-up">
+                  ▲ UP
+                </button>
+                <span class="pong-touch-hint hud-pixel">SLIDE ARENA OR HOLD</span>
+                <button type="button" class="pong-touch-btn hud-pixel" id="btn-pong-down">
+                  ▼ DN
+                </button>
               </div>
             </div>
 
@@ -265,6 +275,11 @@ export function mountOverhangModule(
       void pongContainerEl.offsetWidth;
       pongContainerEl.classList.add('wipe-in-stepped');
       pong.start();
+      if (typeof window !== 'undefined' && window.innerWidth <= 860) {
+        window.requestAnimationFrame(() => {
+          pongContainerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
     } else {
       pong.stop();
     }
@@ -292,6 +307,40 @@ export function mountOverhangModule(
       miscTitleEl.textContent = item.title.toUpperCase();
     }
   };
+
+  const bindHoldButton = (
+    btn: HTMLButtonElement | null,
+    setMove: (active: boolean) => void,
+  ): void => {
+    if (!btn) return;
+    const stopMove = (): void => {
+      btn.dataset.active = 'false';
+      setMove(false);
+    };
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failure
+      }
+      btn.dataset.active = 'true';
+      setMove(true);
+    });
+    btn.addEventListener('pointerup', stopMove);
+    btn.addEventListener('pointercancel', stopMove);
+    btn.addEventListener('lostpointercapture', stopMove);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+
+  bindHoldButton(
+    host.querySelector<HTMLButtonElement>('#btn-pong-up'),
+    (active) => pong.setMoveUp(active),
+  );
+  bindHoldButton(
+    host.querySelector<HTMLButtonElement>('#btn-pong-down'),
+    (active) => pong.setMoveDown(active),
+  );
 
   const rotateTimer =
     featuredMisc.length > 1 ? window.setInterval(cycleMisc, 8000) : null;

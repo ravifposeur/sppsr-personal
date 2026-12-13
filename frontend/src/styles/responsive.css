@@ -372,10 +372,27 @@
     padding: 10px;
   }
 
+  .pong-well {
+    width: 100%;
+  }
+
   .pong-canvas {
     width: 100%;
-    max-width: 280px;
+    max-width: 100%;
+    aspect-ratio: 280 / 170;
     height: auto;
+  }
+
+  .pong-hint-desktop {
+    display: none;
+  }
+
+  .pong-hint-mobile {
+    display: inline;
+  }
+
+  .pong-touch-controls {
+    display: grid;
   }
 
   .optics-pair,
@@ -484,5 +501,19 @@
     font-size: 11.5px;
     line-height: 1.5;
     word-break: break-word;
+  }
+}
+
+@media (pointer: coarse) {
+  .pong-hint-desktop {
+    display: none;
+  }
+
+  .pong-hint-mobile {
+    display: inline;
+  }
+
+  .pong-touch-controls {
+    display: grid;
   }
 }

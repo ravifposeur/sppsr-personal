@@ -17,6 +17,8 @@ export interface PongGame {
   start: () => void;
   stop: () => void;
   reset: () => void;
+  setMoveUp: (active: boolean) => void;
+  setMoveDown: (active: boolean) => void;
   isRunning: () => boolean;
 }
 
@@ -52,9 +54,20 @@ export function createPongGame(opts: PongOptions): PongGame {
   const trail: Array<{ x: number; y: number }> = [];
   let keyUp = false;
   let keyDown = false;
+  let btnUp = false;
+  let btnDown = false;
+  let activePointerId: number | null = null;
 
   const clampPaddle = (y: number): number =>
     Math.max(4, Math.min(ARENA_H - PADDLE_H - 4, y));
+
+  const updatePaddleFromClientY = (clientY: number): void => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.height <= 0) return;
+    const scaleY = ARENA_H / rect.height;
+    const pointerY = (clientY - rect.top) * scaleY;
+    userY = clampPaddle(pointerY - PADDLE_H / 2);
+  };
 
   const serveBall = (towardsUser: boolean): void => {
     ballX = ARENA_W / 2;
@@ -143,9 +156,9 @@ export function createPongGame(opts: PongOptions): PongGame {
     const dt = Math.min(0.032, Math.max(0.001, (now - lastTs) / 1000));
     lastTs = now;
 
-    // Keyboard paddle control
-    if (keyUp) userY = clampPaddle(userY - 210 * dt);
-    if (keyDown) userY = clampPaddle(userY + 210 * dt);
+    // Keyboard or touch button paddle control
+    if (keyUp || btnUp) userY = clampPaddle(userY - 210 * dt);
+    if (keyDown || btnDown) userY = clampPaddle(userY + 210 * dt);
 
     // CPU tracking with slight deadzone & capped speed
     const cpuCenter = cpuY + PADDLE_H / 2;
@@ -224,29 +237,68 @@ export function createPongGame(opts: PongOptions): PongGame {
     rafId = window.requestAnimationFrame(step);
   };
 
-  canvas.addEventListener('mousemove', (e) => {
+  canvas.addEventListener('pointerdown', (e) => {
     if (!running) return;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.height <= 0) return;
-    const scaleY = ARENA_H / rect.height;
-    const pointerY = (e.clientY - rect.top) * scaleY;
-    userY = clampPaddle(pointerY - PADDLE_H / 2);
+    activePointerId = e.pointerId;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic pointer capture error
+    }
+    updatePaddleFromClientY(e.clientY);
   });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!running) return;
+    if (e.pointerType === 'mouse' || activePointerId === e.pointerId) {
+      updatePaddleFromClientY(e.clientY);
+    }
+  });
+
+  const releasePointer = (e: PointerEvent): void => {
+    if (activePointerId === e.pointerId) {
+      activePointerId = null;
+    }
+  };
+  canvas.addEventListener('pointerup', releasePointer);
+  canvas.addEventListener('pointercancel', releasePointer);
+
+  canvas.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!running || e.touches.length === 0) return;
+      e.preventDefault();
+      updatePaddleFromClientY(e.touches[0].clientY);
+    },
+    { passive: false },
+  );
+
+  canvas.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!running || e.touches.length === 0) return;
+      e.preventDefault();
+      updatePaddleFromClientY(e.touches[0].clientY);
+    },
+    { passive: false },
+  );
 
   window.addEventListener('keydown', (e) => {
     if (!running) return;
-    if (e.key === 'ArrowUp') {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       keyUp = true;
       e.preventDefault();
-    } else if (e.key === 'ArrowDown') {
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
       keyDown = true;
       e.preventDefault();
     }
   });
 
   window.addEventListener('keyup', (e) => {
-    if (e.key === 'ArrowUp') keyUp = false;
-    else if (e.key === 'ArrowDown') keyDown = false;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keyUp = false;
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keyDown = false;
   });
 
   draw();
@@ -263,12 +315,21 @@ export function createPongGame(opts: PongOptions): PongGame {
       running = false;
       keyUp = false;
       keyDown = false;
+      btnUp = false;
+      btnDown = false;
+      activePointerId = null;
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
     },
     reset,
+    setMoveUp: (active: boolean) => {
+      btnUp = active;
+    },
+    setMoveDown: (active: boolean) => {
+      btnDown = active;
+    },
     isRunning: () => running,
   };
 }

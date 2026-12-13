@@ -3,6 +3,12 @@ FROM rust:1-bookworm AS api-builder
 
 WORKDIR /build
 COPY cms-api/Cargo.toml cms-api/Cargo.lock ./
+RUN mkdir -p src migrations \
+  && printf 'fn main() {}\n' > src/main.rs \
+  && touch src/lib.rs \
+  && cargo build --release --locked \
+  && rm -rf src migrations target/release/cms-api target/release/deps/cms_api* target/release/deps/libcms_api* target/release/.fingerprint/cms-api-*
+
 COPY cms-api/migrations ./migrations
 COPY cms-api/src ./src
 

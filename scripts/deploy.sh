@@ -76,11 +76,15 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 1
 fi
 
-if [[ "$(docker inspect -f '{{.State.Running}}' ravif-cms-api 2>/dev/null || true)" == "true" ]]; then
+API_STATUS="$(docker inspect -f '{{.State.Status}}' ravif-cms-api 2>/dev/null || true)"
+API_RESTARTING="$(docker inspect -f '{{.State.Restarting}}' ravif-cms-api 2>/dev/null || true)"
+if [[ "$API_STATUS" == "running" && "$API_RESTARTING" != "true" ]]; then
   echo "[2/5] Running pre-deploy SQLite WAL backup..."
-  "${REPO_ROOT}/scripts/backup-sqlite.sh" --docker ravif-cms-api "${REPO_ROOT}/backups" 14
+  if ! "${REPO_ROOT}/scripts/backup-sqlite.sh" --docker ravif-cms-api "${REPO_ROOT}/backups" 14; then
+    echo "warning: pre-deploy backup skipped because ravif-cms-api was not ready; continuing deploy..." >&2
+  fi
 else
-  echo "[2/5] First deploy (no running ravif-cms-api container to snapshot yet)."
+  echo "[2/5] Skipping pre-deploy backup (ravif-cms-api status: ${API_STATUS:-not created})."
 fi
 
 echo "[3/5] Building and starting hardened containers..."

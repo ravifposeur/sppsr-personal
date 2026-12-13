@@ -70,6 +70,61 @@ const NAV_TABS: readonly NavTabId[] = [
   'ABOUT',
 ];
 
+const SITE_ORIGIN = 'https://superposer.space';
+
+const TAB_PATHS: Record<NavTabId, string> = {
+  INDEX: '/',
+  PROJECTS: '/projects',
+  WRITING: '/writing',
+  OPTICS: '/optics',
+  ABOUT: '/about',
+};
+
+const TAB_META_DESCRIPTIONS: Record<NavTabId, string> = {
+  INDEX:
+    "superposer (superposer.space) — Ravif's digital house & archival console: backend systems, Linux & networking, essays, street photography, and lofi experiments.",
+  PROJECTS:
+    'Backend systems, networking tools, Linux internals, and resilient self-hosted engineering logs by superposer.',
+  WRITING:
+    'Essays, technical notes, music thoughts, and casual dispatches archived on superposer.',
+  OPTICS:
+    'Street and architectural photography rendered through a 2002 Bayer 4x4 optics filter on superposer.',
+  ABOUT:
+    'Ravif (superposer) — backend & systems engineer into Linux, networking, self-hosted infra, essays, and lofi guitar sketches.',
+};
+
+interface ParsedRoute {
+  consoleOpen: boolean;
+  tab: NavTabId;
+  entrySlug: string | null;
+}
+
+function parsePathname(pathname: string): ParsedRoute {
+  const trimmed = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  if (trimmed === '/console') {
+    return { consoleOpen: true, tab: 'INDEX', entrySlug: null };
+  }
+  if (trimmed === '/projects') {
+    return { consoleOpen: false, tab: 'PROJECTS', entrySlug: null };
+  }
+  if (trimmed === '/writing') {
+    return { consoleOpen: false, tab: 'WRITING', entrySlug: null };
+  }
+  if (trimmed === '/optics') {
+    return { consoleOpen: false, tab: 'OPTICS', entrySlug: null };
+  }
+  if (trimmed === '/about') {
+    return { consoleOpen: false, tab: 'ABOUT', entrySlug: null };
+  }
+  if (trimmed.startsWith('/entry/')) {
+    const slug = decodeURIComponent(trimmed.slice('/entry/'.length)).trim();
+    if (slug) {
+      return { consoleOpen: false, tab: 'WRITING', entrySlug: slug };
+    }
+  }
+  return { consoleOpen: false, tab: 'INDEX', entrySlug: null };
+}
+
 const TAB_HEADLINES: Record<NavTabId, string> = {
   INDEX: 'WELCOME TO MY CORNER',
   PROJECTS: 'THE SERIOUS SIDE',
@@ -253,17 +308,102 @@ async function reloadLiveData(): Promise<void> {
   }
 }
 
-function setConsoleOpen(open: boolean, pushHistory = true): void {
-  state.consoleOpen = open;
+function getCurrentCanonicalPath(): string {
+  if (state.consoleOpen) return '/console';
+  if (state.activeArticle) {
+    return `/entry/${encodeURIComponent(state.activeArticle.slug)}`;
+  }
+  return TAB_PATHS[state.activeTab];
+}
+
+function pushRoute(path: string, replace = false): void {
+  if (typeof window === 'undefined') return;
+  const normalizedCurrent =
+    window.location.pathname === '/'
+      ? '/'
+      : window.location.pathname.replace(/\/+$/, '');
+  if (normalizedCurrent === path) return;
+  if (replace) {
+    window.history.replaceState(null, '', path);
+  } else {
+    window.history.pushState(null, '', path);
+  }
+}
+
+function syncDocumentMeta(): void {
+  if (typeof document === 'undefined') return;
+  const path = getCurrentCanonicalPath();
+
+  let nextTitle = 'superposer ▪ hollow space';
+  let nextDesc = TAB_META_DESCRIPTIONS[state.activeTab];
+  let nextRobots = 'index, follow, max-image-preview:large';
+
+  if (state.consoleOpen) {
+    nextTitle = 'console ▪ superposer';
+    nextDesc = 'Admin publishing console for superposer.';
+    nextRobots = 'noindex, nofollow';
+  } else if (state.activeArticle) {
+    nextTitle = `${state.activeArticle.title} ▪ superposer`;
+    nextDesc = state.activeArticle.summary || nextDesc;
+  } else if (state.activeTab !== 'INDEX') {
+    nextTitle = `${state.activeTab.toLowerCase()} ▪ superposer`;
+  }
+
+  document.title = nextTitle;
+
+  const descEl = document.querySelector<HTMLMetaElement>(
+    'meta[name="description"]',
+  );
+  if (descEl) descEl.content = nextDesc;
+
+  const robotsEl = document.querySelector<HTMLMetaElement>(
+    'meta[name="robots"]',
+  );
+  if (robotsEl) robotsEl.content = nextRobots;
+
+  const canonicalEl = document.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  );
+  if (canonicalEl) canonicalEl.href = `${SITE_ORIGIN}${path}`;
+
+  const ogUrlEl = document.querySelector<HTMLMetaElement>(
+    'meta[property="og:url"]',
+  );
+  if (ogUrlEl) ogUrlEl.content = `${SITE_ORIGIN}${path}`;
+
+  const ogTitleEl = document.querySelector<HTMLMetaElement>(
+    'meta[property="og:title"]',
+  );
+  if (ogTitleEl) ogTitleEl.content = nextTitle;
+
+  const ogDescEl = document.querySelector<HTMLMetaElement>(
+    'meta[property="og:description"]',
+  );
+  if (ogDescEl) ogDescEl.content = nextDesc;
+}
+
+function navigateToTab(tab: NavTabId, pushHistory = true): void {
+  state.consoleOpen = false;
+  state.activeTab = tab;
   state.activeArticle = null;
-  if (pushHistory && typeof window !== 'undefined') {
-    const targetPath = open ? '/console' : '/';
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({ console: open }, '', targetPath);
-    }
+  if (pushHistory) {
+    pushRoute(TAB_PATHS[tab]);
   }
   syncTabChrome(true);
   syncFloatingUpdates();
+  syncDocumentMeta();
+  refreshLowerStage();
+}
+
+function setConsoleOpen(open: boolean, pushHistory = true): void {
+  state.consoleOpen = open;
+  state.activeArticle = null;
+  if (pushHistory) {
+    pushRoute(open ? '/console' : TAB_PATHS[state.activeTab]);
+  }
+  syncTabChrome(true);
+  syncFloatingUpdates();
+  syncDocumentMeta();
   refreshLowerStage();
 }
 
@@ -330,7 +470,9 @@ function refreshLowerStage(): void {
     onCloseArticle: () => {
       audioDeck?.playSfx('click');
       state.activeArticle = null;
+      pushRoute(TAB_PATHS[state.activeTab]);
       syncFloatingUpdates();
+      syncDocumentMeta();
       refreshLowerStage();
     },
     onSelectWritingFilter: (filter) => {
@@ -338,33 +480,29 @@ function refreshLowerStage(): void {
       state.writingFilter = filter;
       state.activeArticle = null;
       syncFloatingUpdates();
+      syncDocumentMeta();
       refreshLowerStage();
     },
     onNavigateTab: (tab) => {
       audioDeck?.playSfx('click');
-      state.activeTab = tab;
-      state.activeArticle = null;
-      syncTabChrome(true);
-      syncFloatingUpdates();
-      refreshLowerStage();
+      navigateToTab(tab);
     },
   });
 }
 
-async function openArticleBySlug(slug: string): Promise<void> {
+async function openArticleBySlug(slug: string, pushHistory = true): Promise<void> {
   const entry = await fetchEntryBySlug(slug);
   if (!entry) return;
   audioDeck?.playSfx('click');
-  if (state.consoleOpen) {
-    state.consoleOpen = false;
-    if (window.location.pathname === '/console') {
-      window.history.pushState({ console: false }, '', '/');
-    }
-  }
+  state.consoleOpen = false;
   state.activeArticle = entry;
   state.activeTab = entry.bucket === 'projects' ? 'PROJECTS' : 'WRITING';
+  if (pushHistory) {
+    pushRoute(`/entry/${encodeURIComponent(entry.slug)}`);
+  }
   syncTabChrome(false);
   syncFloatingUpdates();
+  syncDocumentMeta();
   refreshLowerStage();
 }
 
@@ -629,17 +767,7 @@ function mountStaticOptics(): void {
       });
       frame.addEventListener('click', () => {
         audioDeck?.playSfx('click');
-        if (state.consoleOpen) {
-          state.consoleOpen = false;
-          if (window.location.pathname === '/console') {
-            window.history.pushState({ console: false }, '', '/');
-          }
-        }
-        state.activeTab = 'OPTICS';
-        state.activeArticle = null;
-        syncTabChrome(true);
-        syncFloatingUpdates();
-        refreshLowerStage();
+        navigateToTab('OPTICS');
       });
       frame.appendChild(retro);
       seamContainer.appendChild(frame);
@@ -661,17 +789,7 @@ function wireControls(): void {
       const target = btn.dataset.tab as NavTabId | undefined;
       if (!target) return;
       audioDeck?.playSfx('click');
-      if (state.consoleOpen) {
-        state.consoleOpen = false;
-        if (window.location.pathname === '/console') {
-          window.history.pushState({ console: false }, '', '/');
-        }
-      }
-      state.activeTab = target;
-      state.activeArticle = null;
-      syncTabChrome(true);
-      syncFloatingUpdates();
-      refreshLowerStage();
+      navigateToTab(target);
     });
   });
 
@@ -736,9 +854,13 @@ function wireControls(): void {
   });
 
   window.addEventListener('popstate', () => {
-    const wantsConsole = window.location.pathname === '/console';
-    if (wantsConsole !== state.consoleOpen) {
-      setConsoleOpen(wantsConsole, false);
+    const parsed = parsePathname(window.location.pathname);
+    if (parsed.entrySlug) {
+      void openArticleBySlug(parsed.entrySlug, false);
+    } else if (parsed.consoleOpen) {
+      setConsoleOpen(true, false);
+    } else {
+      navigateToTab(parsed.tab, false);
     }
   });
 }
@@ -746,6 +868,13 @@ function wireControls(): void {
 async function bootstrap(): Promise<void> {
   const appRoot = document.getElementById('app');
   if (!appRoot) return;
+
+  const initialRoute =
+    typeof window !== 'undefined'
+      ? parsePathname(window.location.pathname)
+      : { consoleOpen: false, tab: 'INDEX' as NavTabId, entrySlug: null };
+  state.consoleOpen = initialRoute.consoleOpen;
+  state.activeTab = initialRoute.tab;
 
   syncRootAttributes();
   renderChassisShell(appRoot);
@@ -804,9 +933,15 @@ async function bootstrap(): Promise<void> {
 
   mountStaticOptics();
   wireControls();
-  syncTabChrome(false);
-  syncFloatingUpdates();
-  refreshLowerStage();
+
+  if (initialRoute.entrySlug) {
+    await openArticleBySlug(initialRoute.entrySlug, false);
+  } else {
+    syncTabChrome(false);
+    syncFloatingUpdates();
+    syncDocumentMeta();
+    refreshLowerStage();
+  }
   runBootWipe();
 }
 

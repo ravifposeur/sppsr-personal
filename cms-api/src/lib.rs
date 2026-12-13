@@ -106,6 +106,10 @@ pub fn build_app(config: AppConfig) -> Result<(Router, SharedState), String> {
 }
 
 async fn security_headers(req: AxumRequest, next: Next) -> Response {
+    let sensitive_path = {
+        let p = req.uri().path();
+        p.starts_with("/api/admin/") || p.starts_with("/api/auth/")
+    };
     let mut res = next.run(req).await;
     let headers = res.headers_mut();
     headers
@@ -117,6 +121,19 @@ async fn security_headers(req: AxumRequest, next: Next) -> Response {
     headers
         .entry(header::X_FRAME_OPTIONS)
         .or_insert(HeaderValue::from_static("DENY"));
+    headers
+        .entry(HeaderName::from_static("permissions-policy"))
+        .or_insert(HeaderValue::from_static(
+            "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        ));
+    headers
+        .entry(HeaderName::from_static("cross-origin-resource-policy"))
+        .or_insert(HeaderValue::from_static("same-origin"));
+    if sensitive_path {
+        headers
+            .entry(header::CACHE_CONTROL)
+            .or_insert(HeaderValue::from_static("no-store, private"));
+    }
     res
 }
 
@@ -209,15 +226,21 @@ fn require_admin(headers: &HeaderMap, state: &AppState) -> Result<(), ApiError> 
 }
 
 fn extract_client_ip(headers: &HeaderMap, req_extensions: Option<&ConnectInfo<SocketAddr>>) -> String {
-    if let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
-        if let Some(first) = xff.split(',').next().map(str::trim).filter(|s| !s.is_empty()) {
-            return first.to_string();
+    if let Some(cf_ip) = headers.get("cf-connecting-ip").and_then(|v| v.to_str().ok()) {
+        let trimmed = cf_ip.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
         }
     }
     if let Some(real_ip) = headers.get("x-real-ip").and_then(|v| v.to_str().ok()) {
         let trimmed = real_ip.trim();
         if !trimmed.is_empty() {
             return trimmed.to_string();
+        }
+    }
+    if let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+        if let Some(first) = xff.split(',').next().map(str::trim).filter(|s| !s.is_empty()) {
+            return first.to_string();
         }
     }
     if let Some(ConnectInfo(addr)) = req_extensions {
@@ -233,14 +256,22 @@ struct HealthResponse {
     db_ok: bool,
 }
 
-async fn health(State(state): State<SharedState>) -> Result<Json<HealthResponse>, ApiError> {
+async fn health(State(state): State<SharedState>) -> (StatusCode, Json<HealthResponse>) {
     let db_ok = state.db.health_check().is_ok();
     let status = if db_ok { "ok" } else { "degraded" };
-    Ok(Json(HealthResponse {
-        status,
-        uptime_s: state.started_at.elapsed().as_secs(),
-        db_ok,
-    }))
+    let code = if db_ok {
+        StatusCode::OK
+    } else {
+        StatusCode::SERVICE_UNAVAILABLE
+    };
+    (
+        code,
+        Json(HealthResponse {
+            status,
+            uptime_s: state.started_at.elapsed().as_secs(),
+            db_ok,
+        }),
+    )
 }
 
 #[derive(Deserialize)]

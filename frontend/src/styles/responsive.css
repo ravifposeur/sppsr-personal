@@ -41,7 +41,7 @@
 
 @media (max-width: 860px) {
   .app-viewport {
-    padding: 8px 8px 24px;
+    padding: 10px 8px 24px;
   }
 
   .app-viewport::before,
@@ -50,21 +50,71 @@
   }
 
   .bezel-louver-band {
-    grid-template-columns: 58px 1fr auto;
+    height: auto;
+    min-height: 24px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bezel-louver-ribs {
+    display: none;
+  }
+
+  .bezel-louver-strip {
+    padding: 6px 10px;
+    clip-path: none;
+    border-left: 0;
+    font-size: 9px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bezel-louver-cap {
+    padding: 6px 10px;
+    font-size: 8.5px;
+    white-space: nowrap;
   }
 
   .telemetry-bar {
     height: auto;
     min-height: 28px;
-    padding: 6px 8px;
-    flex-wrap: wrap;
-    gap: 6px;
+    padding: 8px 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
 
-  .telemetry-left,
-  .telemetry-right {
+  .telemetry-left {
+    height: auto;
+    width: 100%;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 6px 8px;
+  }
+
+  .telemetry-readout {
+    font-size: 9px;
+    line-height: 1.3;
+    margin-right: auto;
+  }
+
+  .telemetry-right {
+    height: auto;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--metal-cut);
+  }
+
+  .telemetry-sep {
+    display: none;
+  }
+
+  .mech-switch {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 9px;
   }
 
   /* Collapse 73/6/27 vertical split into stacked stage + horizontal optic strip */
@@ -75,54 +125,187 @@
 
   .stage-header-shell {
     min-height: 0;
-    padding: 0 10px 14px 0;
+    padding: 0 0 18px 0;
   }
 
-  .header-diagonal-facet {
+  .header-diagonal-facet,
+  .header-ruler {
     display: none;
   }
 
   .header-nav-bar {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 10px;
+  }
+
+  .logo-plate-cut {
+    align-self: flex-start;
+  }
+
+  .logo-plate {
+    padding: 7px 22px 7px 12px;
+  }
+
+  .logo-plate img {
+    height: 18px;
   }
 
   .trapezoid-nav {
     flex-wrap: wrap;
-    padding: 0 8px;
+    padding: 0 12px;
+    gap: 6px 5px;
+  }
+
+  .trap-tab {
+    height: 28px;
+    padding: 0 14px 0 10px;
+    font-size: 9.5px;
   }
 
   .header-hero {
-    padding: 14px 12px 0;
+    padding: 16px 14px 0;
+    gap: 8px;
+  }
+
+  .header-kicker {
+    font-size: 9px;
+    line-height: 1.45;
   }
 
   .header-title {
     font-size: 28px;
+    line-height: 1.04;
+  }
+
+  .header-lead {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.55;
   }
 
   .seam-strip-zone {
-    margin-top: 8px;
-    margin-bottom: 8px;
-    padding: 0 8px;
-    justify-content: flex-start;
+    margin: 10px 0 14px;
+    padding: 0;
+    justify-content: stretch;
+  }
+
+  .seam-strip-deck {
+    width: 100%;
+    gap: 6px;
   }
 
   .seam-thumbs {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
   }
 
   .seam-thumb-frame {
-    width: 102px;
-    height: 58px;
+    width: 100%;
+    height: 66px;
   }
 
   .stage-viewport-wrap {
-    padding: 0 8px 10px;
+    padding: 4px 12px 16px;
   }
 
   .primary-pane {
-    padding: 14px 12px 16px;
+    padding: 16px 14px 20px;
+    gap: 18px;
+  }
+
+  .entry-header-bar {
+    padding: 9px 12px;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .entry-header-bar__title {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+
+  .entry-kicker {
+    row-gap: 8px;
+    column-gap: 10px;
+    line-height: 1.45;
+    padding-bottom: 12px;
+  }
+
+  .entry-list {
+    gap: 12px;
+  }
+
+  .entry-row {
+    padding: 13px 14px;
+    gap: 9px;
+  }
+
+  .entry-row__top {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .entry-row__meta {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    line-height: 1.45;
+  }
+
+  .arch-log-list {
+    gap: 10px;
+  }
+
+  .arch-log-item {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .filter-strip {
+    padding: 8px 10px;
+    gap: 7px;
+  }
+
+  .filter-btn {
+    height: 26px;
+    padding: 0 10px;
+  }
+
+  .reader-topbar {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding-bottom: 12px;
+  }
+
+  .reader-article {
+    gap: 15px;
+  }
+
+  .optics-asymmetric,
+  .optics-pair {
+    gap: 12px;
+  }
+
+  .optic-plate__bar {
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    line-height: 1.35;
+  }
+
+  .about-links {
+    gap: 10px;
+  }
+
+  .about-links > span:last-child {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  .action-btn {
+    padding: 8px 12px;
   }
 
   /* Horizontal 6px grooved steel divider */
@@ -151,12 +334,20 @@
 
   /* Convert Right Vertical Wing into compact horizontal photo strip */
   .right-wing {
-    padding: 6px;
+    padding: 10px 12px;
+    gap: 8px;
   }
 
   .wing-photo-bay {
     min-height: 0;
-    height: 190px;
+    height: 200px;
+  }
+
+  .wing-caption-bar {
+    height: auto;
+    min-height: 28px;
+    padding: 6px 10px;
+    gap: 8px;
   }
 
   /* Feature deck flows cleanly above footer without overlapping narrow text */
@@ -165,14 +356,20 @@
     position: static;
     width: 100%;
     max-width: 100%;
-    margin: 8px 0 0;
+    margin: 12px 0 4px;
     bottom: auto;
     right: auto;
     filter: none;
   }
 
+  .overhang-bar {
+    height: 28px;
+  }
+
   .overhang-deck {
     grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 10px;
   }
 
   .pong-canvas {
@@ -196,17 +393,33 @@
 
   .updates-float {
     position: fixed;
-    top: 56px;
-    right: 8px;
+    top: 64px;
+    right: 10px;
     left: auto;
-    max-width: calc(100vw - 16px);
+    max-width: calc(100vw - 20px);
   }
 
   .updates-edge-tab {
     position: fixed;
-    top: 96px;
+    top: auto;
+    bottom: 16px;
     right: 0;
     left: auto;
+  }
+
+  .optic-lightbox {
+    padding: 12px 10px;
+  }
+
+  .optic-lightbox__bar {
+    height: auto;
+    min-height: 28px;
+  }
+
+  .optic-lightbox__title {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 6px 8px;
   }
 
   .bottom-bezel {
@@ -215,12 +428,61 @@
   }
 
   .bottom-bezel__bar {
-    padding: 6px 10px;
+    padding: 10px 12px;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px 12px;
+    line-height: 1.45;
   }
 
   .bottom-bezel__notches {
     display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .bezel-louver-cap .grip-pips {
+    display: none;
+  }
+
+  .header-title {
+    font-size: 25px;
+  }
+
+  .seam-thumb-frame {
+    height: 56px;
+  }
+
+  .console-login {
+    margin: 20px auto;
+  }
+
+  .spec-table,
+  .spec-table tbody,
+  .spec-table tr,
+  .spec-table th,
+  .spec-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .spec-table tr {
+    margin-bottom: 8px;
+  }
+
+  .spec-table tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .spec-table th {
+    width: 100%;
+    padding: 6px 10px 5px;
+    border-bottom: 0;
+  }
+
+  .spec-table td {
+    padding: 7px 10px 9px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    word-break: break-word;
   }
 }

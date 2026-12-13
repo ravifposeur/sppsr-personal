@@ -672,33 +672,34 @@ function renderAboutView(): HTMLElement {
     </div>
 
     <p class="copy-block">
-      Backend &amp; systems engineer focused on multi-tenant APIs, container orchestration,
-      local-first CRDT storage, and resilient single-node deployments. Outside production code,
-      this console archives poems, essays, DIY zines, street photography, and some amateur guitar
-      sketches (heavy on lofi).
-    </p>
+    My real name is Ravif. I enjoy building backend services,
+    poking around Linux internals, and messing with whatever systems, networking,
+    or some tech rabbit hole I stumble into next. Rather than claiming one rigid specialty,
+    I like taking software apart to see how it ticks and self-hosting experiments on bare metal.
+    Outside code, this console archives poems, essays,
+    DIY zines, street photography, and amateur guitar sketches (heavy on lofi).    </p>
 
     <table class="spec-table">
       <tbody>
         <tr>
           <th class="hud-pixel">LANGUAGES</th>
-          <td>Go, Rust, C, C++, JavaScript, Python, Bash, SQL</td>
+          <td>Go, Rust, C, C++, JavaScript, TS, Python, Bash, SQL</td>
         </tr>
         <tr>
-          <th class="hud-pixel">INFRA &amp; DATA</th>
+          <th class="hud-pixel">INFRA & DATA</th>
           <td>PostgreSQL, Redis, MinIO, Docker, Nginx, Cloudflare Tunnel, Linux (KVM)</td>
         </tr>
         <tr>
-          <th class="hud-pixel">FOCUS AREAS</th>
-          <td>Distributed state &amp; CRDTs, crash consistency, container PaaS, zero-trust tunneling</td>
+          <th class="hud-pixel">CURRENTLY INTO</th>
+          <td>Backend systems, Linux & networking, self-hosted infra, web & security</td>
         </tr>
         <tr>
           <th class="hud-pixel">ACTIVE RESEARCH</th>
-          <td>Crash-consistency &amp; power-loss fault injection on P2P CRDT storage (iroh_blobs, Automerge)</td>
+          <td>Crash-consistency & power-loss fault injection on P2P CRDT storage (iroh_blobs, Automerge)</td>
         </tr>
         <tr>
           <th class="hud-pixel">OFF-DUTY LOGS</th>
-          <td>Poems, essays &amp; zines, photography (anything but the good ones), guitar &amp; music (Mom Jeans. enjoyer)</td>
+          <td>Poems, essays & zines, photography (anything but the good ones), guitar & music (Mom Jeans. enjoyer)</td>
         </tr>
       </tbody>
     </table>
@@ -721,6 +722,13 @@ function renderAboutView(): HTMLElement {
       >
         <span class="action-btn__accent">»</span>
         <span>LINKEDIN ▪ PROFILE</span>
+      </a>
+      <a
+        href="mailto:ravifgayuhwicaksono@gmail.com"
+        class="action-btn about-link-btn hud-pixel"
+      >
+        <span class="action-btn__accent">»</span>
+        <span>EMAIL ME</span>
       </a>
       <span class="hud-pixel" style="font-size: 9px; color: var(--read-muted); margin-left: auto;">
         WEBSITE: PFTT (YOU ARE HERE)

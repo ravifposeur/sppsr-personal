@@ -612,3 +612,73 @@ async fn media_upload_validation_and_webp_slot_caps() {
     assert_eq!(patched["caption"], "SKYLINE STUDY");
     assert_eq!(patched["hover_text"], "SUDIRMAN ▪ 18:10 WIB");
 }
+
+#[tokio::test]
+async fn cf_connecting_ip_rate_limit_and_hardened_headers() {
+    let (app, _dir) = make_test_app();
+
+    // Forged X-Forwarded-For rotation must not bypass Cloudflare CF-Connecting-IP rate limit
+    for attempt in 1..=6 {
+        let forged_xff = format!("192.0.2.{attempt}");
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/auth/login")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header("cf-connecting-ip", "203.0.113.42")
+                    .header("x-forwarded-for", forged_xff)
+                    .body(Body::from(json!({ "password": "wrong-password" }).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        if attempt <= 5 {
+            assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+        } else {
+            assert_eq!(res.status(), StatusCode::TOO_MANY_REQUESTS);
+            assert!(res.headers().contains_key(header::RETRY_AFTER));
+        }
+    }
+
+    // Verify hardened global security headers on /api/health
+    let health_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(health_res.status(), StatusCode::OK);
+    assert!(health_res.headers().contains_key("permissions-policy"));
+    assert_eq!(
+        health_res
+            .headers()
+            .get("cross-origin-resource-policy")
+            .unwrap(),
+        "same-origin"
+    );
+
+    // Verify auth routes disable downstream/tunnel caching
+    let cookie = login_cookie(&app).await;
+    let me_res = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/auth/me")
+                .header(header::COOKIE, &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(me_res.status(), StatusCode::OK);
+    assert_eq!(
+        me_res.headers().get(header::CACHE_CONTROL).unwrap(),
+        "no-store, private"
+    );
+}

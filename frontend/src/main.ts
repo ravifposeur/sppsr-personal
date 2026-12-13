@@ -501,7 +501,7 @@ function renderChassisShell(root: HTMLElement): void {
 
                 <div class="header-hero">
                   <span class="header-kicker hud-pixel">
-                    ▪ BACKEND ENGINEERING | DISTRIBUTED LOGS &amp; OPTICS
+                    ▪ BITS | BYTES | BIT OF LIGHTS
                   </span>
                   <h1 class="header-title xp-crisp-display" id="stage-headline">
                     ${TAB_HEADLINES[state.activeTab]}

@@ -1,24 +1,24 @@
-// Top-left -> bottom-right diagonal boot choreography (Rule 02, <= 360ms total)
+// CRT Ignition & Top-left -> bottom-right diagonal boot choreography (Rule 02, <= 580ms total)
 
-const BOOT_CLASS_CLEANUP_MS = 420;
+import { isMotionDisabled, triggerShutterScan } from './y2k-fx';
+
+const BOOT_CLASS_CLEANUP_MS = 680;
 
 export function runBootWipe(): void {
-  if (document.documentElement.dataset.motion === 'off') return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (isMotionDisabled()) return;
 
   const targets: Array<[Element | null, string]> = [
-    [document.querySelector('.chassis-frame'), 'boot-chassis'],
-    [document.querySelector('.stage-header-shell'), 'boot-header'],
-    [document.querySelector('.right-wing'), 'boot-wing'],
-    [document.getElementById('lower-stage-host'), 'boot-main'],
-    [document.getElementById('overhang-module'), 'boot-overhang'],
+    [document.querySelector('.console-chassis'), 'boot-chassis'],
+    [document.querySelector('.console-viewport'), 'boot-crt-ignite'],
+    [document.querySelector('.console-deck-bar'), 'boot-topbar'],
+    [document.querySelector('.portal-menu-col'), 'boot-menu'],
+    [document.querySelector('.portal-portrait-col'), 'boot-portrait'],
+    [document.querySelector('.page-banner'), 'boot-stage'],
+    [document.querySelector('.primary-pane'), 'boot-stage'],
   ];
 
-  const thumbs = document.querySelectorAll('.seam-thumb-frame');
-  thumbs.forEach((el, idx) => {
-    if (idx < 3) {
-      targets.push([el, `boot-thumb-${idx}`]);
-    }
+  document.querySelectorAll('.ps2-menu-item').forEach((el) => {
+    targets.push([el, 'boot-menu-item']);
   });
 
   const applied: Array<[Element, string]> = [];
@@ -28,7 +28,10 @@ export function runBootWipe(): void {
     applied.push([el, cls]);
   }
 
-  // Strip boot classes after choreography completes so tab switches never re-animate outer shell
+  window.setTimeout(() => {
+    triggerShutterScan(document.querySelector<HTMLElement>('.portal-portrait-viewport'));
+  }, 280);
+
   window.setTimeout(() => {
     for (const [el, cls] of applied) {
       el.classList.remove(cls);

@@ -1,57 +1,24 @@
-# RULE 02: DIAGONAL SHUTTER WIPE & HARD LOCK (SPACEX 2002 / YU-GI-OH! POC)
+# RULE 02: DIAGONAL SHUTTER WIPE, BROKEN-CRT GLITCH POPUPS & AMBIENT TELEMETRY
 
 ## Core Physics
-Panels NEVER fade gently, float upward, or bounce. Elements sweep open along a razor-sharp diagonal from **Top-Left `(0, 0)` → Bottom-Right `(100%, 100%)`** in `160ms–220ms` and snap dead-still with a 1-frame highlight lock.
+Panels NEVER fade gently, float upward, or bounce. Primary surfaces sweep open diagonally or ignite from a sharp CRT slit; popups/modals snap in with a **broken-CRT horizontal glitch tear** (`.glitch-popup-in`).
 
 ## Strict Motion Bans
 - NO spring physics, NO elastic overshoot (`cubic-bezier` outside `[0, 1]` is forbidden).
-- NO `translateY` fade-ins.
-- NO single-panel animation longer than `280ms`.
-- Must bypass all animations instantly when `[data-motion="off"]` or `prefers-reduced-motion: reduce` is active.
+- NO `translateY` float-ins on content panels.
+- NO single interactive transition longer than `280ms`.
+- Must bypass ALL animations, sweeps, glitch tears, ambient loops, and text decode instantly when `[data-motion="off"]` or `prefers-reduced-motion: reduce` is active.
 
-## Exact 3-Vertex Diagonal Polygon CSS
-```css
-@keyframes diag-shutter-in {
-  0% {
-    clip-path: polygon(0 0, 0 0, 0 0);
-    filter: brightness(1.55) contrast(1.18);
-  }
-  78% {
-    clip-path: polygon(0 0, 175% 0, 0 175%);
-    filter: brightness(1.22) contrast(1.08);
-  }
-  100% {
-    clip-path: polygon(0 0, 200% 0, 0 200%);
-    filter: brightness(1) contrast(1);
-  }
-}
+## Allowed Glitchcore & Y2K FX
+- **Initial CRT Boot Ignition & Cascade (`<= 650ms` total):** CRT phosphor ignition slit, chassis lock, deck bar sweep, staggered PS1/PS2 menu cascade, and portrait optical shutter scan.
+- **Broken-CRT Glitching Popups (`.glitch-popup-in`, `240ms`):** Used on `WELCOME.EXE` (and step swaps), `[DECK]` drawer open, Lightbox viewer, and Memory Card save toast—horizontal clip-slice jitter + RGB edge split before locking crisp.
+- **Horizontal Frame-Tear Transition (`.is-tearing`, `150ms`):** Brief slice jitter + crimson/cyan edge flash when switching views, portraits, themes, or glitch overdrive.
+- **Tactile Y2K Button FX:** Diagonal `45°` specular laser sheen (`260ms`) + 2-frame RGB chromatic tear on hover, mechanical `1px` sink on `:active`, and subtle `18ms` WebAudio micro-tick on hover when `AUDIO: ON`.
+- **Glitch Overdrive (`[GLITCH: STD / MAX]`):** `STD` keeps typography calm and readable with subtle dark-eclipse telemetry; `MAX` intensifies RGB split, data rain, eclipse glow, and auto-activates the `GLITCH` Bayer RGB lens.
+- **Living Ambient HUD Canvas:** Fractured crimson eclipse ring, drifting corrupted hex/katakana edge columns, ash motes, wireframe octahedron, periodic micro signal-tear, pulse ripples, and desktop crosshair tracking—auto-paused when hidden or when `MOTION: OFF`.
 
-@keyframes hard-lock-flash {
-  0%   { filter: brightness(1.75); }
-  50%  { filter: brightness(1.22); }
-  100% { filter: brightness(1); }
-}
-
-.wipe-in {
-  animation: diag-shutter-in 200ms cubic-bezier(0.08, 0.92, 0.18, 1) both;
-}
-
-.wipe-in-stepped {
-  animation: diag-shutter-in 170ms steps(6, end) both;
-}
-
-.tab-lock {
-  animation: hard-lock-flash 90ms steps(2, end) both;
-}
-```
-
-## Choreography (Total <= 360ms)
-1. `0ms`   — Outer chassis border & top telemetry bar (`120ms`).
-2. `30ms`  — Slanted header banner & nav tabs (`180ms`, `.wipe-in`).
-3. `75ms`  — 3 Cross-Seam Thumbnails cascade (`140ms`, `.wipe-in-stepped`, `25ms` stagger).
-4. `105ms` — Right Vertical Photo Wing sweeps top-left → bottom-right (`210ms`, `.wipe-in`).
-5. `140ms` — Main content pane & recessed `UPDATES` log sweep open (`200ms`, `.wipe-in`).
-6. `190ms` — Bottom overhang box (Audio Deck + Oscilloscope) locks in (`150ms`, `.wipe-in-stepped`).
-
-## Tab & Game Expansion Rule
-On tab switch, NEVER re-animate the outer chassis or right wing; fire `.tab-lock` on the clicked tab and `.wipe-in` (`165ms`) ONLY on the swapped content pane. Opening `PONG.EXE` or `/console` uses `.wipe-in-stepped`.
+## Exact Keyframe Primitives
+- `.wipe-in` (`diag-shutter-in 170ms`) / `.wipe-in-stepped` (`160ms steps(6, end)`)
+- `.tab-lock` (`hard-lock-flash 90ms steps(2, end)`)
+- `.glitch-popup-in` (`glitch-popup-in 240ms linear both`)
+- `.is-tearing` (`frame-tear-flash 150ms steps(3, end) both`)

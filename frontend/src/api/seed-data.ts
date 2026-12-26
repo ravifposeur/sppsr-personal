@@ -62,7 +62,7 @@ export interface OpticItem {
   id: string;
   filename?: string;
   url: string;
-  slot: 'right-wing' | 'seam-thumb' | 'article-figure' | 'optics-gallery';
+  slot: 'portrait' | 'right-wing' | 'seam-thumb' | 'article-figure' | 'optics-gallery';
   width: number;
   height: number;
   size_bytes?: number;
@@ -282,6 +282,16 @@ Zero dependencies, starts in 1.2 milliseconds, and never asks you to accept cook
 
 export const SEED_OPTICS: readonly OpticItem[] = [
   {
+    id: 'por-00',
+    url: '/seed-media/portrait-ravif.webp',
+    slot: 'portrait',
+    width: 687,
+    height: 900,
+    caption: 'RAVIF ▪ COASTAL DUSK',
+    location: 'SOUTH COAST 17:48 WIB',
+    created_at: '2026-12-26',
+  },
+  {
     id: 'opt-01',
     url: '/seed-media/wing-01.webp',
     slot: 'right-wing',
@@ -320,5 +330,50 @@ export const SEED_OPTICS: readonly OpticItem[] = [
     caption: 'FLASH STUDY 03',
     location: 'DIRECT FLASH MONO 23:18 WIB',
     created_at: '2026-10-11',
+  },
+];
+
+export const GUESTBOOK_MOODS = [
+  'SIGNAL',
+  'STATIC',
+  'FOG',
+  'GHOST',
+  'ECHO',
+  'LOFI',
+] as const;
+
+export interface GuestbookItem {
+  id: string;
+  name: string;
+  message: string;
+  mood: string;
+  site_url: string | null;
+  created_at: string;
+}
+
+export const SEED_GUESTBOOK: readonly GuestbookItem[] = [
+  {
+    id: 'gb-seed-01',
+    name: 'NIGHT_SHIFT',
+    message: 'love the dark CRT grain & PS2 menu energy. bookmarked this corner.',
+    mood: 'STATIC',
+    site_url: null,
+    created_at: '2026-12-20T16:40:00Z',
+  },
+  {
+    id: 'gb-seed-02',
+    name: 'fog_listener',
+    message: 'the midnight 8bit loop inside [DECK] hits hard at 2AM.',
+    mood: 'LOFI',
+    site_url: null,
+    created_at: '2026-12-14T19:12:00Z',
+  },
+  {
+    id: 'gb-seed-03',
+    name: 'krl_commuter',
+    message: 'rust + sqlite wal + zero framework bloat. respect.',
+    mood: 'SIGNAL',
+    site_url: null,
+    created_at: '2026-12-08T11:05:00Z',
   },
 ];

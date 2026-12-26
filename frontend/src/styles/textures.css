@@ -1,28 +1,91 @@
 /* ==========================================================================
-   TEXTURES, ARCHITECTURAL VOID, MACHINED METAL & RETROIMAGE WIPES
+   TEXTURES, 2001 PIXEL TRANSITIONS, ATMOSPHERIC CRT STAGE & RETROIMAGE HUD
    ========================================================================== */
 
-/* Richer 2Advanced Architectural Outer Void (dot-matrix + blueprint hairlines + steel atmosphere) */
+/* Outer dot-matrix void + faint blueprint hairlines + lightweight static noise tile */
 .void-matrix {
   background-color: var(--void-bg);
   background-image:
+    url('/seed-media/noise-96.png'),
     radial-gradient(var(--grid-dot) 1px, transparent 1px),
     linear-gradient(to right, var(--grid-hairline) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-hairline) 1px, transparent 1px),
-    radial-gradient(ellipse 75% 50% at 50% 24%, rgba(43, 63, 84, 0.38) 0%, rgba(14, 19, 24, 0) 74%);
-  background-size: 12px 12px, 120px 120px, 120px 120px, 100% 100%;
-  background-position: 0 0, center top, center top, center top;
+    radial-gradient(ellipse 78% 55% at 50% 24%, var(--stage-glow-a) 0%, rgba(0, 0, 0, 0) 74%);
+  background-size: 96px 96px, 12px 12px, 120px 120px, 120px 120px, 100% 100%;
+  background-position: 0 0, 0 0, center top, center top, center top;
 }
 
-/* Dark textured reading viewport with subtle 1px horizontal scanline weave */
+/* Layered Theme-Aware CRT Stage Atmosphere + Lightweight Static Noise */
+.stage-atmosphere {
+  background-color: var(--stage-bg);
+  background-image:
+    url('/seed-media/noise-96.png'),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      rgba(0, 0, 0, 0.14) 1px,
+      rgba(0, 0, 0, 0.14) 2px
+    ),
+    linear-gradient(
+      126deg,
+      rgba(255, 255, 255, 0.03) 0%,
+      rgba(0, 0, 0, 0.04) 38%,
+      rgba(0, 0, 0, 0.28) 100%
+    ),
+    linear-gradient(to right, var(--stage-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--stage-grid) 1px, transparent 1px),
+    radial-gradient(
+      ellipse 68% 58% at 72% 24%,
+      var(--stage-glow-a) 0%,
+      var(--stage-glow-b) 48%,
+      rgba(0, 0, 0, 0) 80%
+    );
+  background-size: 96px 96px, 100% 100%, 100% 100%, 80px 80px, 80px 80px, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, center top, center top, center center;
+}
+
+/* Per-Page Room Atmospheres (0% perf cost, pure CSS token overrides) */
+.console-viewport[data-page='projects'] {
+  --stage-grid: rgba(110, 196, 232, 0.11);
+  --stage-glow-a: rgba(42, 104, 146, 0.22);
+  --stage-glow-b: rgba(18, 36, 52, 0.2);
+}
+
+.console-viewport[data-page='writing'] {
+  --stage-grid: rgba(140, 148, 160, 0.04);
+  --stage-glow-a: rgba(124, 92, 66, 0.14);
+  --stage-glow-b: rgba(24, 26, 32, 0.18);
+}
+
+.console-viewport[data-page='optics'] {
+  --stage-bg: #050608;
+  --stage-grid: rgba(120, 130, 144, 0.03);
+  --stage-glow-a: rgba(140, 20, 42, 0.14);
+  --stage-glow-b: rgba(0, 0, 0, 0.45);
+}
+
+.console-viewport[data-page='about'] {
+  --stage-grid: rgba(186, 138, 92, 0.065);
+  --stage-glow-a: rgba(186, 86, 36, 0.2);
+  --stage-glow-b: rgba(112, 22, 42, 0.16);
+}
+
+.console-viewport[data-page='guestbook'] {
+  --stage-grid: rgba(220, 38, 62, 0.075);
+  --stage-glow-a: rgba(210, 28, 56, 0.22);
+  --stage-glow-b: rgba(34, 72, 98, 0.14);
+}
+
+/* Gentle dark reading viewport with subtle 1px horizontal scanline weave */
 .scanline-weave {
   background-color: var(--read-bg);
   background-image: repeating-linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0.024) 0px,
-    rgba(255, 255, 255, 0.024) 1px,
-    rgba(0, 0, 0, 0.17) 1px,
-    rgba(0, 0, 0, 0.17) 2px
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
+    rgba(0, 0, 0, 0.11) 1px,
+    rgba(0, 0, 0, 0.11) 2px
   );
 }
 
@@ -52,8 +115,8 @@
   background:
     repeating-linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0.03) 0px,
-      rgba(255, 255, 255, 0.03) 1px,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 1px,
       rgba(0, 0, 0, 0.08) 1px,
       rgba(0, 0, 0, 0.08) 2px
     ),
@@ -81,7 +144,19 @@
   border-bottom: 1px solid var(--metal-groove);
   box-shadow:
     inset 1px 1px 0 rgba(255, 255, 255, 0.08),
-    inset -1px -1px 0 rgba(5, 8, 11, 0.75);
+    inset -1px -1px 0 rgba(5, 8, 11, 0.78);
+}
+
+/* Exact 01-bezels-step-by-step.webp nested double-1px pixel channel */
+.bevel-channel {
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-groove);
+  border-bottom: 1px solid var(--metal-groove);
+  outline: 1px solid var(--metal-cut);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.1),
+    inset -1px -1px 0 rgba(5, 8, 11, 0.85);
 }
 
 /* 1px Buffer Rule: Recessed viewport well */
@@ -96,6 +171,7 @@
 /* 3px Machined Horizontal Seam Channel */
 .seam-buffer-h {
   height: 3px;
+  flex-shrink: 0;
   background: linear-gradient(
     to bottom,
     var(--metal-cut) 0px,
@@ -107,9 +183,10 @@
   );
 }
 
-/* 1px dotted track/rail divider */
+/* 1px Horizontal Dotted Drafting Track */
 .dotted-rail-h {
   height: 1px;
+  width: 100%;
   background-image: repeating-linear-gradient(
     to right,
     var(--metal-hi) 0px,
@@ -117,7 +194,19 @@
     transparent 1px,
     transparent 4px
   );
-  opacity: 0.7;
+  opacity: 0.72;
+}
+
+/* 3x3 Machined Pixel Grip Matrix */
+.grip-pips {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  background-image: radial-gradient(var(--metal-hi) 1px, transparent 1px);
+  background-size: 4px 4px;
+  background-position: 0 0;
+  opacity: 0.85;
 }
 
 /* Heavy 45-deg armored louver notches */
@@ -129,15 +218,79 @@
     var(--metal-hi) 1px,
     var(--metal-hi) 2px,
     var(--metal-mid) 2px,
-    var(--metal-mid) 11px,
-    var(--metal-dark) 11px,
-    var(--metal-dark) 13px,
-    var(--metal-groove) 13px,
-    var(--metal-groove) 17px
+    var(--metal-mid) 10px,
+    var(--metal-dark) 10px,
+    var(--metal-dark) 12px,
+    var(--metal-groove) 12px,
+    var(--metal-groove) 16px
   );
 }
 
-/* Pure bitmap pixel HUD rendering (NO SVG filter on < 14px text) */
+/* 5-Bar Pixel Equalizer Indicator (2advanced-2001.png bottom-left DNA) */
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.eq-bars span {
+  display: block;
+  width: 3px;
+  background-color: var(--metal-hi);
+  border-top: 1px solid #96b4cf;
+}
+
+.eq-bars span:nth-child(1) { height: 5px; }
+.eq-bars span:nth-child(2) { height: 9px; }
+.eq-bars span:nth-child(3) { height: 6px; }
+.eq-bars span:nth-child(4) { height: 11px; }
+.eq-bars span:nth-child(5) { height: 7px; }
+
+@keyframes eq-standby-pulse {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 0.96; }
+}
+
+.eq-bars[data-live='false'] span:nth-child(1) { animation: eq-standby-pulse 2.2s steps(2, end) 0ms infinite; }
+.eq-bars[data-live='false'] span:nth-child(2) { animation: eq-standby-pulse 2.2s steps(2, end) 280ms infinite; }
+.eq-bars[data-live='false'] span:nth-child(3) { animation: eq-standby-pulse 2.2s steps(2, end) 560ms infinite; }
+.eq-bars[data-live='false'] span:nth-child(4) { animation: eq-standby-pulse 2.2s steps(2, end) 840ms infinite; }
+.eq-bars[data-live='false'] span:nth-child(5) { animation: eq-standby-pulse 2.2s steps(2, end) 1120ms infinite; }
+
+.eq-bars[data-live='true'] span {
+  background-color: var(--scope-trace);
+  border-top-color: #d6ecff;
+}
+
+.eq-bars[data-live='true'] span:nth-child(4) {
+  background-color: var(--signal-accent);
+  border-top-color: #ffd0b5;
+}
+
+@keyframes eq-step-a {
+  0%, 100% { height: 4px; }
+  50% { height: 11px; }
+}
+
+@keyframes eq-step-b {
+  0%, 100% { height: 10px; }
+  50% { height: 5px; }
+}
+
+@keyframes eq-step-c {
+  0%, 100% { height: 6px; }
+  50% { height: 12px; }
+}
+
+.eq-bars[data-live='true'] span:nth-child(1) { animation: eq-step-a 420ms steps(3, end) infinite; }
+.eq-bars[data-live='true'] span:nth-child(2) { animation: eq-step-b 360ms steps(3, end) infinite; }
+.eq-bars[data-live='true'] span:nth-child(3) { animation: eq-step-c 500ms steps(3, end) infinite; }
+.eq-bars[data-live='true'] span:nth-child(4) { animation: eq-step-b 300ms steps(3, end) infinite; }
+.eq-bars[data-live='true'] span:nth-child(5) { animation: eq-step-a 460ms steps(3, end) infinite; }
+
+/* Bitmap pixel HUD rendering (strictly >= 12px for readable labels) */
 .hud-pixel {
   font-family: var(--font-pixel);
   font-weight: 400;
@@ -148,14 +301,79 @@
   text-shadow: 1px 1px 0 var(--metal-cut);
 }
 
-/* Large >= 24px Bold Display Header Analog Filter (safe for thick stems) */
+/* Large >= 24px Bold Display Header Analog Filter + Theme RGB Bleed */
 .xp-crisp-display {
   filter: url(#xp-crisp);
   -webkit-font-smoothing: none;
   font-smooth: never;
   text-shadow:
-    -0.5px 0 rgba(255, 75, 75, 0.18),
-    0.5px 0 rgba(70, 210, 255, 0.2);
+    -1px 0 var(--rgb-r),
+    1px 0 var(--rgb-c);
+}
+
+html[data-glitch='max'] .xp-crisp-display {
+  text-shadow:
+    -2px 0 var(--rgb-r),
+    2px 0 var(--rgb-c);
+}
+
+/* 6-Digit Real Hit Counter Odometer */
+.odometer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 42px;
+  background-color: var(--metal-groove);
+  border-top: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--read-muted);
+  white-space: nowrap;
+}
+
+.odometer__digits {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--metal-mid);
+  background-color: #050608;
+}
+
+.odometer__digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 24px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--scope-trace);
+  border-right: 1px solid rgba(108, 138, 166, 0.22);
+}
+
+.odometer__digit:last-child {
+  border-right: 0;
+  color: var(--signal-accent);
+}
+
+/* Memory Card Save Toast */
+.memcard-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 120;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: var(--read-ink);
+  background-color: var(--chassis-base);
+  border-left: 3px solid var(--signal-accent);
+  pointer-events: none;
 }
 
 /* Hard-lock flash for tab switches (Rule 02) */
@@ -176,7 +394,7 @@
 }
 
 /* ==========================================================================
-   <RetroImage> ALWAYS-ON BAYER 4X4 + 2001 VIEWFINDER HUD OVERLAY
+   <RetroImage> LIVE BAYER 4X4 + CRT SCANLINES (NO ARROWS / NO RETICLE)
    ========================================================================== */
 .retro-img {
   position: relative;
@@ -214,197 +432,271 @@
     to bottom,
     rgba(0, 0, 0, 0) 0px,
     rgba(0, 0, 0, 0) 1px,
-    rgba(6, 10, 15, 0.34) 1px,
-    rgba(6, 10, 15, 0.34) 2px
+    rgba(6, 10, 15, 0.28) 1px,
+    rgba(6, 10, 15, 0.28) 2px
   );
 }
 
-/* Tactical Viewfinder Overlay (+ crosshairs, corner brackets, directional arrows) */
 .retro-hud {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  color: rgba(212, 232, 248, 0.88);
-}
-
-/* Always-present subtle corner registration '+' marks */
-.retro-hud__plus {
-  position: absolute;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1;
-  color: rgba(186, 214, 238, 0.42);
-  text-shadow: 1px 1px 0 rgba(5, 8, 11, 0.9);
-  transition: color 90ms steps(2, end), transform 90ms steps(2, end);
-}
-
-.retro-hud__plus--tl { top: 4px; left: 5px; }
-.retro-hud__plus--tr { top: 4px; right: 5px; }
-.retro-hud__plus--bl { bottom: 4px; left: 5px; }
-.retro-hud__plus--br { bottom: 4px; right: 5px; }
-
-/* Corner L-brackets that snap in on hover */
-.retro-hud__bracket {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  opacity: 0;
-  transition: opacity 90ms steps(2, end);
-}
-
-.retro-hud__bracket--tl {
-  top: 10px;
-  left: 10px;
-  border-top: 1px solid var(--scope-trace);
-  border-left: 1px solid var(--scope-trace);
-}
-
-.retro-hud__bracket--tr {
-  top: 10px;
-  right: 10px;
-  border-top: 1px solid var(--scope-trace);
-  border-right: 1px solid var(--scope-trace);
-}
-
-.retro-hud__bracket--bl {
-  bottom: 10px;
-  left: 10px;
-  border-bottom: 1px solid var(--scope-trace);
-  border-left: 1px solid var(--scope-trace);
-}
-
-.retro-hud__bracket--br {
-  bottom: 10px;
-  right: 10px;
-  border-bottom: 1px solid var(--scope-trace);
-  border-right: 1px solid var(--scope-trace);
-}
-
-/* Crisp diagonal vector arrows (2Advanced pointing motif) */
-.retro-hud__arrows {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: rgba(111, 195, 255, 0.85);
-  opacity: 0;
-  transition: opacity 90ms steps(2, end);
-}
-
-/* Center horizontal pointer reticle: » + « */
-.retro-hud__center {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  opacity: 0;
-  transition: opacity 90ms steps(2, end), gap 90ms steps(2, end);
-}
-
-.retro-hud__reticle {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  line-height: 1;
-  color: #e8f3fc;
-  text-shadow: 1px 1px 0 var(--metal-cut);
-}
-
-.retro-hud__arrow-h {
-  font-family: var(--font-pixel);
-  font-size: 10px;
-  line-height: 1;
-  color: var(--signal-accent);
-  text-shadow: 1px 1px 0 var(--metal-cut);
+  color: rgba(212, 232, 248, 0.9);
 }
 
 .retro-hud__coords {
   position: absolute;
-  top: 6px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 2px 5px 1px;
-  font-size: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
   line-height: 1;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--scope-trace);
-  background-color: rgba(8, 12, 16, 0.84);
+  background-color: rgba(8, 12, 16, 0.9);
   border: 1px solid var(--metal-hi);
   white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   opacity: 0;
   transition: opacity 90ms steps(2, end);
 }
 
-/* Hover state: keeps Bayer 4x4 intact, snaps in tactical HUD markers & arrows */
-.retro-img:hover .retro-hud__plus {
-  color: var(--signal-accent);
-}
-
-.retro-img:hover .retro-hud__bracket,
-.retro-img:hover .retro-hud__arrows,
 .retro-img:hover .retro-hud__coords {
   opacity: 1;
 }
 
-.retro-img:hover .retro-hud__center {
-  opacity: 1;
-  gap: 5px;
-}
-
-/* Compact thumb adjustment so narrow cross-seam frames stay crisp & uncluttered */
-.retro-img--thumb .retro-hud__arrows {
-  display: none;
-}
-
-.retro-img--thumb .retro-hud__bracket {
-  width: 7px;
-  height: 7px;
-}
-
-.retro-img--thumb .retro-hud__bracket--tl { top: 6px; left: 6px; }
-.retro-img--thumb .retro-hud__bracket--tr { top: 6px; right: 6px; }
-.retro-img--thumb .retro-hud__bracket--bl { bottom: 6px; left: 6px; }
-.retro-img--thumb .retro-hud__bracket--br { bottom: 6px; right: 6px; }
-
-.retro-img--thumb .retro-hud__reticle {
-  font-size: 13px;
-}
-
 .retro-img__tag {
   position: absolute;
-  left: 4px;
-  bottom: 4px;
-  padding: 2px 5px 1px;
-  font-size: 8px;
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 7px;
+  font-size: 12px;
   line-height: 1;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--read-ink);
-  background-color: rgba(11, 16, 22, 0.86);
+  background-color: rgba(11, 16, 22, 0.9);
   border: 1px solid var(--metal-hi);
   pointer-events: none;
 }
 
+/* ==========================================================================
+   Y2K FUTURISTIC BUTTON FX (45-DEG SPECULAR SWEEP, CATCH-LIGHT & HARD SINK)
+   ========================================================================== */
+@keyframes led-blink {
+  0%, 49% {
+    background-color: var(--signal-accent);
+    box-shadow: 0 0 6px rgba(217, 98, 43, 0.72);
+  }
+  50%, 100% {
+    background-color: #ff9c6e;
+    box-shadow: 0 0 2px rgba(217, 98, 43, 0.25);
+  }
+}
+
+.status-pip {
+  animation: led-blink 1.8s steps(2, end) infinite;
+}
+
+:is(
+  .action-btn,
+  .topbar-btn,
+  .nav-tab,
+  .mobile-subnav__btn,
+  .portrait-nav-btn,
+  .portrait-lens-btn,
+  .filter-btn,
+  .deck-btn,
+  .deck-option-btn,
+  .spike-btn,
+  .welcome-btn,
+  .bezel-bottom__console,
+  .footer-audio-btn,
+  .pong-touch-btn
+) {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background-color 110ms steps(2, end),
+    color 110ms steps(2, end),
+    border-color 110ms steps(2, end),
+    box-shadow 110ms steps(2, end),
+    filter 90ms steps(2, end);
+}
+
+:is(
+  .action-btn,
+  .topbar-btn,
+  .nav-tab,
+  .mobile-subnav__btn,
+  .portrait-nav-btn,
+  .portrait-lens-btn,
+  .filter-btn,
+  .deck-btn,
+  .deck-option-btn,
+  .spike-btn,
+  .welcome-btn,
+  .bezel-bottom__console,
+  .footer-audio-btn,
+  .pong-touch-btn
+)::before {
+  content: '';
+  position: absolute;
+  inset: -4px -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 15%,
+    var(--rgb-r) 45%,
+    rgba(236, 240, 245, 0.32) 52%,
+    transparent 82%
+  );
+  transform: translateX(-140%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+:is(
+  .action-btn,
+  .topbar-btn,
+  .nav-tab,
+  .mobile-subnav__btn,
+  .portrait-nav-btn,
+  .portrait-lens-btn,
+  .filter-btn,
+  .deck-btn,
+  .deck-option-btn,
+  .spike-btn,
+  .welcome-btn,
+  .bezel-bottom__console,
+  .bezel-bottom__glitch,
+  .footer-audio-btn,
+  .pong-touch-btn
+):hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(220, 232, 245, 0.45),
+    inset 0 -1px 0 rgba(5, 8, 11, 0.9);
+  text-shadow:
+    -1.5px 0 var(--rgb-r),
+    1.5px 0 var(--rgb-c);
+}
+
+html[data-glitch='max'] :is(
+  .action-btn,
+  .topbar-btn,
+  .nav-tab,
+  .mobile-subnav__btn,
+  .portrait-nav-btn,
+  .portrait-lens-btn,
+  .filter-btn,
+  .deck-btn,
+  .deck-option-btn,
+  .spike-btn,
+  .welcome-btn,
+  .bezel-bottom__console,
+  .bezel-bottom__glitch,
+  .footer-audio-btn,
+  .pong-touch-btn
+):hover:not(:disabled) {
+  text-shadow:
+    -2.5px 0 var(--rgb-r),
+    2.5px 0 var(--rgb-c);
+}
+
+:is(
+  .action-btn,
+  .topbar-btn,
+  .nav-tab,
+  .mobile-subnav__btn,
+  .portrait-nav-btn,
+  .portrait-lens-btn,
+  .filter-btn,
+  .deck-btn,
+  .deck-option-btn,
+  .spike-btn,
+  .welcome-btn,
+  .bezel-bottom__console,
+  .footer-audio-btn,
+  .pong-touch-btn
+):hover:not(:disabled)::before {
+  transform: translateX(140%);
+  transition: transform 260ms cubic-bezier(0.08, 0.92, 0.18, 1);
+}
+
+:is(
+  .action-btn,
+  .topbar-btn,
+  .nav-tab,
+  .mobile-subnav__btn,
+  .portrait-nav-btn,
+  .portrait-lens-btn,
+  .filter-btn,
+  .deck-btn,
+  .deck-option-btn,
+  .spike-btn,
+  .welcome-btn,
+  .bezel-bottom__console,
+  .footer-audio-btn,
+  .pong-touch-btn
+):active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(1.3);
+}
+
 /* Respect MOTION: OFF and reduced-motion preference instantly (Rule 02) */
-html[data-motion='off'] .retro-hud__plus,
-html[data-motion='off'] .retro-hud__bracket,
-html[data-motion='off'] .retro-hud__arrows,
-html[data-motion='off'] .retro-hud__center,
 html[data-motion='off'] .retro-hud__coords,
-html[data-motion='off'] .tab-lock {
+html[data-motion='off'] .tab-lock,
+html[data-motion='off'] .status-pip,
+html[data-motion='off'] .eq-bars span {
   transition-duration: 0ms !important;
   animation: none !important;
 }
 
+html[data-motion='off'] :is(
+  .action-btn,
+  .topbar-btn,
+  .nav-tab,
+  .mobile-subnav__btn,
+  .portrait-nav-btn,
+  .portrait-lens-btn,
+  .filter-btn,
+  .deck-btn,
+  .deck-option-btn,
+  .spike-btn,
+  .welcome-btn,
+  .bezel-bottom__console,
+  .footer-audio-btn,
+  .pong-touch-btn
+)::before {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .retro-hud__plus,
-  .retro-hud__bracket,
-  .retro-hud__arrows,
-  .retro-hud__center,
   .retro-hud__coords,
-  .tab-lock {
+  .tab-lock,
+  .status-pip,
+  .eq-bars span {
     transition-duration: 0ms !important;
     animation: none !important;
+  }
+
+  :is(
+    .action-btn,
+    .topbar-btn,
+    .nav-tab,
+    .mobile-subnav__btn,
+    .portrait-nav-btn,
+    .portrait-lens-btn,
+    .filter-btn,
+    .deck-btn,
+    .deck-option-btn,
+    .spike-btn,
+    .welcome-btn,
+    .bezel-bottom__console,
+    .footer-audio-btn,
+    .pong-touch-btn
+  )::before {
+    display: none !important;
   }
 }

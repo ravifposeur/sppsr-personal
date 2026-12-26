@@ -1,0 +1,350 @@
+/* ==========================================================================
+   WELCOME.EXE — 05-overhang-box.png CHAMPION EAR TAB + CRT WIZARD
+   ========================================================================== */
+
+.welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(8, 12, 16, 0.84);
+}
+
+.welcome-wrap {
+  width: min(94vw, 520px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Protruding top-left chamfered ear tab (refs/crops/05-overhang-box.png DNA) */
+.welcome-ear {
+  margin-left: 16px;
+  margin-bottom: -1px;
+  padding: 4px 18px 3px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-hi) 0%,
+    var(--metal-mid) 60%,
+    var(--metal-dark) 100%
+  );
+  border-top: 1px solid #88a7c4;
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  color: #edf5fc;
+  position: relative;
+  z-index: 2;
+}
+
+.welcome-dialog {
+  width: 100%;
+  padding: 3px;
+  background: linear-gradient(
+    to bottom,
+    var(--metal-hi) 0%,
+    var(--metal-mid) 18%,
+    var(--metal-dark) 82%,
+    var(--metal-groove) 100%
+  );
+  border-top: 1px solid #88a7c4;
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-groove);
+  border-bottom: 1px solid var(--metal-groove);
+  outline: 1px solid var(--metal-cut);
+}
+
+.welcome-dialog__inner {
+  background-color: var(--chassis-base);
+  border-top: 1px solid var(--metal-cut);
+  border-left: 1px solid var(--metal-cut);
+  border-right: 1px solid var(--metal-hi);
+  border-bottom: 1px solid var(--metal-hi);
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-titlebar {
+  min-height: 46px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px 44px;
+  align-items: stretch;
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.welcome-titlebar__text {
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: #edf5fc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.welcome-titlebar__louvers {
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+}
+
+.welcome-titlebar__close {
+  width: 44px;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--read-ink);
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-left: 1px solid var(--metal-hi);
+}
+
+.welcome-titlebar__close:hover {
+  background: var(--signal-accent);
+  color: #0b1016;
+  text-shadow: none;
+}
+
+.welcome-progress {
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: var(--metal-dark);
+  border-bottom: 1px solid var(--metal-mid);
+}
+
+.welcome-progress__label {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--scope-trace);
+}
+
+.welcome-progress__bars {
+  display: flex;
+  gap: 6px;
+}
+
+.welcome-progress__seg {
+  width: 32px;
+  height: 10px;
+  background-color: var(--metal-groove);
+  border: 1px solid var(--metal-mid);
+}
+
+.welcome-progress__seg[data-done='true'] {
+  background-color: var(--signal-accent);
+  border-color: var(--metal-hi);
+}
+
+.welcome-body {
+  margin: 8px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.welcome-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #eef5fc;
+}
+
+.welcome-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--read-ink);
+}
+
+.welcome-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background-color: #091017;
+}
+
+.welcome-list__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--read-ink);
+}
+
+.welcome-list__key {
+  font-size: 12px;
+  color: var(--scope-trace);
+  white-space: nowrap;
+}
+
+.welcome-paths {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.welcome-path-card {
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--metal-dark) 0%,
+    var(--read-bg) 100%
+  );
+  border-left: 3px solid var(--scope-trace);
+}
+
+.welcome-path-card--personal {
+  border-left-color: var(--signal-accent);
+}
+
+.welcome-path-card:hover {
+  background: linear-gradient(
+    90deg,
+    var(--menu-hi-a) 0%,
+    var(--menu-hi-b) 100%
+  );
+  transform: translateX(3px);
+}
+
+.welcome-path-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.welcome-path-card__num {
+  color: var(--scope-trace);
+}
+
+.welcome-path-card--personal .welcome-path-card__num {
+  color: var(--signal-accent);
+}
+
+.welcome-path-card__tag {
+  color: var(--read-muted);
+}
+
+.welcome-path-card__title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: #f0f6fc;
+}
+
+.welcome-path-card__desc {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--read-muted);
+}
+
+.welcome-micro {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--read-muted);
+}
+
+.welcome-btn[aria-pressed='true'] {
+  background: var(--signal-accent);
+  color: #0b0d10;
+  text-shadow: none;
+}
+
+.welcome-footer {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background-color: var(--metal-dark);
+  border-top: 1px solid var(--metal-mid);
+}
+
+.welcome-footer__nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.welcome-btn {
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--read-ink);
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.welcome-btn:hover:not(:disabled) {
+  background: var(--steel-bright);
+  color: #f0f6fc;
+}
+
+.welcome-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.welcome-btn--primary {
+  background: linear-gradient(
+    to bottom,
+    var(--signal-accent) 0%,
+    #b64c1b 100%
+  );
+  color: #0b1016;
+  text-shadow: none;
+}
+
+.welcome-btn--primary:hover:not(:disabled) {
+  background: #eb733a;
+  color: #0b1016;
+}

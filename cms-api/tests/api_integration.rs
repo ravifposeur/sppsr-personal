@@ -1175,3 +1175,350 @@ async fn custom_tags_and_legacy_check_migration() {
     assert_eq!(arr[0]["slug"], "personal-web");
     assert_eq!(arr[0]["tag"], "WEBSITE");
 }
+
+#[tokio::test]
+async fn portrait_slot_upload_and_legacy_media_migration() {
+    // Part A: legacy DB without 'portrait' in media CHECK constraint migrates non-destructively
+    let legacy_dir = tempfile::tempdir().expect("legacy media tempdir");
+    let legacy_db_path = legacy_dir.path().join("legacy-media.db");
+    {
+        let raw_conn = rusqlite::Connection::open(&legacy_db_path).expect("open legacy media db");
+        raw_conn
+            .execute_batch(
+                "
+                PRAGMA foreign_keys = ON;
+                CREATE TABLE entries (
+                    id TEXT PRIMARY KEY,
+                    slug TEXT NOT NULL UNIQUE,
+                    title TEXT NOT NULL,
+                    bucket TEXT NOT NULL CHECK (bucket IN ('projects', 'writing')),
+                    tag TEXT NOT NULL CHECK (length(tag) BETWEEN 1 AND 24),
+                    summary TEXT NOT NULL CHECK (length(summary) <= 120),
+                    body_md TEXT NOT NULL,
+                    cover_url TEXT,
+                    overhang_feature INTEGER NOT NULL DEFAULT 0 CHECK (overhang_feature IN (0, 1)),
+                    draft INTEGER NOT NULL DEFAULT 0 CHECK (draft IN (0, 1)),
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE revisions (
+                    id TEXT PRIMARY KEY,
+                    entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                    title TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    body_md TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE media (
+                    id TEXT PRIMARY KEY,
+                    filename TEXT NOT NULL UNIQUE,
+                    slot TEXT NOT NULL CHECK (slot IN ('right-wing', 'seam-thumb', 'article-figure', 'optics-gallery')),
+                    width INTEGER NOT NULL,
+                    height INTEGER NOT NULL,
+                    size_bytes INTEGER NOT NULL,
+                    caption TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL
+                );
+                INSERT INTO media VALUES (
+                    'med-old-wing', 'old-wing.webp', 'right-wing', 420, 900, 32100,
+                    'OLD WING', '2026-01-01T00:00:00Z'
+                );
+                ",
+            )
+            .expect("seed legacy media schema");
+    }
+
+    let migrated_db = cms_api::db::Database::open(&legacy_db_path).expect("migrate legacy media db");
+    let before_items = migrated_db.list_media(false).unwrap();
+    assert_eq!(before_items.len(), 1);
+    assert_eq!(before_items[0].filename, "old-wing.webp");
+
+    let inserted = migrated_db
+        .insert_media(
+            "hero-01.webp",
+            "portrait",
+            720,
+            900,
+            40_000,
+            "PORTRAIT 01",
+            "JKT 18:10 WIB",
+            None,
+            None,
+        )
+        .expect("insert portrait after migration");
+    assert_eq!(inserted.slot, "portrait");
+
+    let updated = migrated_db
+        .update_media(
+            "med-old-wing",
+            &cms_api::db::MediaUpdatePayload {
+                slot: "portrait".to_string(),
+                caption: "PROMOTED PORTRAIT".to_string(),
+                hover_text: "PROMOTED".to_string(),
+                album_id: None,
+                entry_id: None,
+            },
+        )
+        .expect("update old row to portrait")
+        .expect("old row still exists");
+    assert_eq!(updated.slot, "portrait");
+
+    // Part B: HTTP upload with slot=portrait -> WebP <= 90KB, <= 720x900, visible in /api/optics
+    let (app, _dir) = make_test_app();
+    let cookie = login_cookie(&app).await;
+    let boundary = "----portraitBoundary99";
+    let png_portrait = synthetic_png(1000, 1250);
+    let body = build_multipart_body(
+        boundary,
+        "portrait",
+        "HERO PORTRAIT",
+        "hero.png",
+        &png_portrait,
+    );
+
+    let upload_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/admin/media")
+                .header(header::COOKIE, &cookie)
+                .header(
+                    header::CONTENT_TYPE,
+                    format!("multipart/form-data; boundary={boundary}"),
+                )
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(upload_res.status(), StatusCode::CREATED);
+    let uploaded = body_json(upload_res).await;
+    assert_eq!(uploaded["slot"], "portrait");
+    assert!(uploaded["width"].as_u64().unwrap() <= 720);
+    assert!(uploaded["height"].as_u64().unwrap() <= 900);
+    assert!(uploaded["size_bytes"].as_u64().unwrap() <= 90 * 1024);
+
+    let optics_res = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/optics").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(optics_res.status(), StatusCode::OK);
+    let optics = body_json(optics_res).await;
+    assert!(optics
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|m| m["id"] == uploaded["id"] && m["slot"] == "portrait"));
+
+    let uploaded_id = uploaded["id"].as_str().unwrap();
+    let put_res = app
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri(format!("/api/admin/media/{uploaded_id}"))
+                .header(header::COOKIE, &cookie)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "slot": "portrait",
+                        "caption": "HERO PORTRAIT EDIT",
+                        "hover_text": "JKT ▪ DUSK"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(put_res.status(), StatusCode::OK);
+    let put_json = body_json(put_res).await;
+    assert_eq!(put_json["slot"], "portrait");
+    assert_eq!(put_json["caption"], "HERO PORTRAIT EDIT");
+}
+
+#[tokio::test]
+async fn visits_odometer_and_guestbook_crud_moderation() {
+    let (app, _dir) = make_test_app();
+
+    // 1. Visits odometer starts at 0, deduplicates same IP cooldown, increments distinct IP
+    let v0 = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/visits").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(v0.status(), StatusCode::OK);
+    assert_eq!(body_json(v0).await["visits"], 0);
+
+    let v1 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/visits/hit")
+                .header("x-forwarded-for", "203.0.113.10")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(v1.status(), StatusCode::OK);
+    assert_eq!(body_json(v1).await["visits"], 1);
+
+    let v1_repeat = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/visits/hit")
+                .header("x-forwarded-for", "203.0.113.10")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(body_json(v1_repeat).await["visits"], 1);
+
+    let v2 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/visits/hit")
+                .header("x-forwarded-for", "203.0.113.11")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(body_json(v2).await["visits"], 2);
+
+    // 2. Reject honeypot & invalid site_url
+    let trap_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/guestbook")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header("x-forwarded-for", "198.51.100.20")
+                .body(Body::from(
+                    json!({
+                        "name": "bot",
+                        "message": "buy spam",
+                        "trap": "filled"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(trap_res.status(), StatusCode::BAD_REQUEST);
+
+    let xss_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/guestbook")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header("x-forwarded-for", "198.51.100.20")
+                .body(Body::from(
+                    json!({
+                        "name": "alice",
+                        "message": "hello",
+                        "site_url": "javascript:alert(1)"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(xss_res.status(), StatusCode::BAD_REQUEST);
+
+    // 3. Accept 3 valid submissions from one IP; reject 4th with 429
+    let mut created_id = String::new();
+    for i in 1..=4 {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/guestbook")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header("x-forwarded-for", "198.51.100.21")
+                    .body(Body::from(
+                        json!({
+                            "name": format!("visitor-{i}"),
+                            "message": format!("Signal test #{i}"),
+                            "mood": "STATIC",
+                            "site_url": if i == 1 { Some("https://example.com") } else { None }
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if i <= 3 {
+            assert_eq!(res.status(), StatusCode::CREATED);
+            let data = body_json(res).await;
+            assert!(data.get("ip_hash").is_none());
+            if i == 1 {
+                created_id = data["id"].as_str().unwrap().to_string();
+            }
+        } else {
+            assert_eq!(res.status(), StatusCode::TOO_MANY_REQUESTS);
+            assert!(res.headers().contains_key(header::RETRY_AFTER));
+        }
+    }
+
+    // 4. Public list exposes 3 entries without ip_hash
+    let pub_list = app
+        .clone()
+        .oneshot(Request::builder().uri("/api/guestbook").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(pub_list.status(), StatusCode::OK);
+    let pub_arr = body_json(pub_list).await;
+    assert_eq!(pub_arr.as_array().unwrap().len(), 3);
+    assert!(pub_arr[0].get("ip_hash").is_none());
+
+    // 5. Admin moderation requires auth, deletes entry cleanly
+    let unauth_del = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/admin/guestbook/{created_id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(unauth_del.status(), StatusCode::UNAUTHORIZED);
+
+    let cookie = login_cookie(&app).await;
+    let del_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/admin/guestbook/{created_id}"))
+                .header(header::COOKIE, &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(del_res.status(), StatusCode::OK);
+
+    let after_list = app
+        .oneshot(Request::builder().uri("/api/guestbook").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(body_json(after_list).await.as_array().unwrap().len(), 2);
+}

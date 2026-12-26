@@ -3,10 +3,12 @@ import {
   adminCreateEntry,
   adminDeleteAlbum,
   adminDeleteEntry,
+  adminDeleteGuestbook,
   adminDeleteMedia,
   adminGetEntry,
   adminListAlbums,
   adminListEntries,
+  adminListGuestbook,
   adminListMedia,
   adminUpdateEntry,
   adminUpdateMedia,
@@ -19,6 +21,7 @@ import {
   type Entry,
   type EntryBucket,
   type EntryTag,
+  type GuestbookItem,
   type MediaSlotValue,
   type OpticItem,
 } from '../api/client';
@@ -36,7 +39,7 @@ export interface ConsoleViewContext {
   onPlayClickSfx: () => void;
 }
 
-type StudioTab = 'POSTS' | 'NEW ENTRY' | 'MEDIA';
+type StudioTab = 'POSTS' | 'NEW ENTRY' | 'MEDIA' | 'GUESTBOOK';
 
 interface ComposerDraft {
   editingId: string | null;
@@ -233,7 +236,7 @@ export function renderConsoleView(
             </div>
 
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-              <span class="hud-pixel" style="font-size: 8px; color: var(--read-muted);">
+              <span class="hud-pixel" style="font-size: 12px; color: var(--read-muted);">
                 CTRL+SHIFT+K TOGGLE
               </span>
               <button type="submit" class="action-btn hud-pixel" id="btn-login-submit">
@@ -307,6 +310,15 @@ export function renderConsoleView(
             aria-selected="${activeStudioTab === 'MEDIA'}"
           >
             MEDIA
+          </button>
+          <button
+            type="button"
+            class="console-tab hud-pixel"
+            role="tab"
+            data-studio-tab="GUESTBOOK"
+            aria-selected="${activeStudioTab === 'GUESTBOOK'}"
+          >
+            GUESTBOOK
           </button>
           <button
             type="button"
@@ -393,8 +405,8 @@ export function renderConsoleView(
     }
 
     body.innerHTML = `
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-        <span class="hud-pixel" style="font-size: 9px; color: var(--read-muted);">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+        <span class="hud-pixel" style="font-size: 12px; color: var(--read-muted);">
           TOTAL ENTRIES: ${String(entries.length).padStart(2, '0')} (INCLUDING DRAFTS)
         </span>
         <button type="button" class="action-btn hud-pixel" id="btn-posts-new">
@@ -627,12 +639,13 @@ export function renderConsoleView(
           <div class="upload-dropzone" id="cmp-dropzone">
             <div class="upload-dropzone__bar">
               <span class="console-label hud-pixel">IMAGE UPLOAD (JPEG/PNG/WEBP &lt;= 5MB)</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <select id="cmp-upload-slot" class="console-select" style="width: auto; padding: 2px 6px; font-size: 10px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <select id="cmp-upload-slot" class="console-select" style="width: auto; padding: 6px 8px; font-size: 12px;">
                   <option value="article-figure">article-figure</option>
                   <option value="optics-gallery">optics-gallery</option>
+                  <option value="portrait">portrait (home hero &lt;= 90KB)</option>
                   <option value="seam-thumb">seam-thumb</option>
-                  <option value="right-wing">right-wing</option>
+                  <option value="right-wing">right-wing (legacy)</option>
                 </select>
                 <button type="button" class="action-btn hud-pixel" id="btn-cmp-browse">
                   UPLOAD IMAGE
@@ -640,29 +653,29 @@ export function renderConsoleView(
                 <input type="file" id="cmp-file-input" accept="image/jpeg,image/png,image/webp" hidden />
               </div>
             </div>
-            <div class="composer-row-2">
-              <input
-                id="cmp-upload-caption"
-                type="text"
-                class="console-input"
-                style="padding: 4px 7px; font-size: 11px;"
-                placeholder="Photo name / caption (e.g. KRL MIDNIGHT)"
-              />
-              <input
-                id="cmp-upload-hover"
-                type="text"
-                class="console-input"
-                style="padding: 4px 7px; font-size: 11px;"
-                placeholder="Hover HUD text (e.g. JKT ▪ 23:40 WIB)"
-              />
-            </div>
+          <div class="composer-row-2">
+            <input
+              id="cmp-upload-caption"
+              type="text"
+              class="console-input"
+              style="padding: 8px 10px; font-size: 13px;"
+              placeholder="Photo name / caption (e.g. KRL MIDNIGHT)"
+            />
+            <input
+              id="cmp-upload-hover"
+              type="text"
+              class="console-input"
+              style="padding: 8px 10px; font-size: 13px;"
+              placeholder="Hover HUD text (e.g. JKT ▪ 23:40 WIB)"
+            />
+          </div>
             <span class="upload-dropzone__hint hud-pixel" id="cmp-upload-status">
               DRAG &amp; DROP IMAGE HERE TO TRANSCODE TO WEBP &amp; AUTO-GROUP TO THIS POST ALBUM
             </span>
           </div>
 
           <div class="composer-existing-media bevel-recessed">
-            <select id="cmp-existing-media" class="console-select" style="padding: 4px 7px; font-size: 11px;">
+            <select id="cmp-existing-media" class="console-select" style="padding: 8px 10px; font-size: 13px;">
               <option value="">Insert existing media from library...</option>
             </select>
             <button type="button" class="action-btn hud-pixel" id="btn-cmp-insert-existing">
@@ -737,7 +750,7 @@ export function renderConsoleView(
         <div style="font-family: var(--font-display); font-size: 22px; font-weight: 700; text-transform: uppercase; color: #e4edf6;">
           ${heading}
         </div>
-        <div class="hud-pixel" style="font-size: 9px; color: var(--read-muted); padding-bottom: 8px; border-bottom: 1px solid var(--metal-mid);">
+        <div class="hud-pixel" style="font-size: 12px; color: var(--read-muted); padding-bottom: 10px; border-bottom: 1px solid var(--metal-mid);">
           ${escapeText(composer.bucket.toUpperCase())} ▪ ${sum}
         </div>
         <div class="reader-article">
@@ -1018,13 +1031,14 @@ export function renderConsoleView(
       <div class="upload-dropzone" id="media-dropzone" style="margin-bottom: 12px;">
         <div class="upload-dropzone__bar">
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-            <select id="media-slot" class="console-select" style="width: auto; padding: 4px 7px; font-size: 10px;">
+            <select id="media-slot" class="console-select" style="width: auto; padding: 6px 8px; font-size: 12px;">
               <option value="optics-gallery">optics-gallery (&lt;= 45KB)</option>
+              <option value="portrait">portrait (home hero &lt;= 90KB)</option>
               <option value="article-figure">article-figure (&lt;= 45KB)</option>
               <option value="seam-thumb">seam-thumb (216x124 &lt;= 22KB)</option>
-              <option value="right-wing">right-wing (420px &lt;= 90KB)</option>
+              <option value="right-wing">right-wing (legacy &lt;= 90KB)</option>
             </select>
-            <select id="media-group" class="console-select" style="width: auto; max-width: 230px; padding: 4px 7px; font-size: 10px;">
+            <select id="media-group" class="console-select" style="width: auto; max-width: 240px; padding: 6px 8px; font-size: 12px;">
               ${buildGroupSelectOptions('', albums, entries)}
             </select>
             <input id="media-caption" type="text" class="console-input" style="width: 165px; padding: 4px 7px;" placeholder="Photo name (e.g. JKT SKYLINE)" />
@@ -1043,7 +1057,7 @@ export function renderConsoleView(
 
       <div class="console-media-toolbar bevel-recessed">
         <span class="console-label hud-pixel">FILTER PHOTOS (${String(filteredItems.length).padStart(2, '0')} / ${String(items.length).padStart(2, '0')})</span>
-        <select id="media-filter-group" class="console-select" style="width: auto; max-width: 280px; padding: 4px 7px; font-size: 10px;">
+        <select id="media-filter-group" class="console-select" style="width: auto; max-width: 280px; padding: 6px 8px; font-size: 12px;">
           <option value="ALL" ${mediaFilterGroup === 'ALL' ? 'selected' : ''}>ALL MEDIA</option>
           <option value="UNFILED" ${mediaFilterGroup === 'UNFILED' ? 'selected' : ''}>UNFILED ONLY</option>
           ${albums
@@ -1186,6 +1200,7 @@ export function renderConsoleView(
 
     const slots: readonly MediaSlotValue[] = [
       'optics-gallery',
+      'portrait',
       'article-figure',
       'seam-thumb',
       'right-wing',
@@ -1226,22 +1241,22 @@ export function renderConsoleView(
         <input
           type="text"
           class="console-input js-edit-caption"
-          style="padding: 4px 6px; font-size: 11px;"
+          style="padding: 8px 10px; font-size: 13px;"
           value="${escapeText(item.caption)}"
           placeholder="Photo name / caption"
         />
         <input
           type="text"
           class="console-input js-edit-hover"
-          style="padding: 4px 6px; font-size: 11px;"
+          style="padding: 8px 10px; font-size: 13px;"
           value="${escapeText(item.hover_text ?? '')}"
           placeholder="Hover HUD text (e.g. JKT ▪ 18:14 WIB)"
         />
-        <select class="console-select js-edit-group" style="padding: 4px 6px; font-size: 10px;">
+        <select class="console-select js-edit-group" style="padding: 6px 8px; font-size: 12px;">
           ${buildGroupSelectOptions(currentGroupVal, albums, entries)}
         </select>
         <div class="console-media-card__actions">
-          <select class="console-select js-edit-slot" style="width: auto; padding: 3px 6px; font-size: 10px;">
+          <select class="console-select js-edit-slot" style="width: auto; padding: 6px 8px; font-size: 12px;">
             ${slots
               .map(
                 (s) =>
@@ -1249,10 +1264,10 @@ export function renderConsoleView(
               )
               .join('')}
           </select>
-          <div style="display: flex; gap: 4px; flex-shrink: 0;">
-            <button type="button" class="action-btn hud-pixel js-save" style="padding: 4px 7px;">SAVE</button>
-            <button type="button" class="action-btn hud-pixel js-copy" style="padding: 4px 6px;">MD</button>
-            <button type="button" class="action-btn hud-pixel js-del" style="padding: 4px 6px;">DEL</button>
+          <div style="display: flex; gap: 6px; flex-shrink: 0;">
+            <button type="button" class="action-btn hud-pixel js-save">SAVE</button>
+            <button type="button" class="action-btn hud-pixel js-copy">MD</button>
+            <button type="button" class="action-btn hud-pixel js-del">DEL</button>
           </div>
         </div>
       `;
@@ -1317,6 +1332,76 @@ export function renderConsoleView(
     });
   };
 
+  const renderGuestbookTab = async (body: HTMLElement): Promise<void> => {
+    body.innerHTML = `<p class="copy-block copy-muted">Loading guestbook transmissions...</p>`;
+    let items: GuestbookItem[];
+    try {
+      items = await adminListGuestbook();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load guestbook';
+      if (msg === 'SESSION EXPIRED') {
+        renderLoginGate('SESSION EXPIRED');
+        return;
+      }
+      body.innerHTML = `<div class="console-status-msg console-status-msg--err hud-pixel"><span>▪ ${escapeText(msg)}</span></div>`;
+      return;
+    }
+
+    body.innerHTML = `
+      <div style="margin-bottom: 12px;">
+        <span class="hud-pixel" style="font-size: 12px; color: var(--read-muted);">
+          TOTAL TRANSMISSIONS: ${String(items.length).padStart(2, '0')}
+        </span>
+      </div>
+      <div class="console-posts-list" id="console-gb-list"></div>
+    `;
+
+    const listEl = body.querySelector('#console-gb-list');
+    if (!listEl) return;
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<p class="copy-block copy-muted">No guestbook messages yet.</p>`;
+      return;
+    }
+
+    items.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'console-post-row bevel-raised';
+      row.innerHTML = `
+        <div class="console-post-row__main">
+          <div class="console-post-row__title">${escapeText(item.name)}</div>
+          <div class="console-post-row__meta hud-pixel">
+            <span>[${escapeText(item.mood)}]</span>
+            <span>${escapeText(item.created_at.slice(0, 10))}</span>
+            ${item.site_url ? `<span>${escapeText(item.site_url)}</span>` : ''}
+          </div>
+          <p class="copy-block" style="font-size: 14px;">${escapeText(item.message)}</p>
+        </div>
+        <div class="console-post-row__actions">
+          <button type="button" class="action-btn hud-pixel js-del-gb">DEL</button>
+        </div>
+      `;
+
+      row.querySelector('.js-del-gb')?.addEventListener('click', async () => {
+        ctx.onPlayClickSfx();
+        try {
+          await adminDeleteGuestbook(item.id);
+          await ctx.onDataMutated();
+          bannerMsg = { text: `REMOVED MESSAGE BY "${item.name.toUpperCase()}"`, isError: false };
+          await renderStudio();
+        } catch (err) {
+          bannerMsg = {
+            text: err instanceof Error ? err.message : 'Delete failed',
+            isError: true,
+          };
+          await renderStudio();
+        }
+      });
+
+      listEl.appendChild(row);
+    });
+  };
+
   const renderStudio = async (): Promise<void> => {
     const body = document.createElement('div');
     renderStudioChrome(body);
@@ -1325,8 +1410,10 @@ export function renderConsoleView(
       await renderPostsTab(body);
     } else if (activeStudioTab === 'NEW ENTRY') {
       renderComposerTab(body);
-    } else {
+    } else if (activeStudioTab === 'MEDIA') {
       await renderMediaTab(body);
+    } else {
+      await renderGuestbookTab(body);
     }
   };
 

@@ -1,36 +1,54 @@
-:root {
-  /* 2Advanced Dark Steel-Blue Palette */
-  --void-bg: #0e1318;
-  --chassis-base: #161f28;
-  --steel-mid: #233445;
-  --steel-bright: #385570;
-  --read-bg: #111820;
-  --read-ink: #ccd6e0;
-  --read-muted: #7d94aa;
-  --bevel-hi: #5f82a3;
-  --bevel-lo: #080c10;
-  --signal-accent: #d9622b;
-  --scope-trace: #6fc3ff;
-  --scope-fault: #ff6433;
+/* ==========================================================================
+   MEMORY CARD THEMES (DEFAULT: ECLIPSE — SILENT HILL × GLITCHCORE)
+   ========================================================================== */
 
-  /* Machined 2Advanced Metallic Steps */
-  --metal-hi: #6c8aa6;
-  --metal-ridge: #45617c;
-  --metal-mid: #2b3f54;
-  --metal-dark: #18232e;
-  --metal-groove: #0b1016;
-  --metal-cut: #05080b;
+:root,
+html[data-theme='eclipse'] {
+  /* Default: Charred Iron / Ash + Crimson Eclipse + Ghost Cyan */
+  --void-bg: #07080a;
+  --chassis-base: #101216;
+  --steel-mid: #1c2027;
+  --steel-bright: #2c323d;
+  --read-bg: #0b0d10;
+  --read-ink: #d8dde3;
+  --read-muted: #939ba6;
+  --bevel-hi: #5b6370;
+  --bevel-lo: #040507;
+  --signal-accent: #dc263e;
+  --scope-trace: #6ec4e8;
+  --scope-fault: #ff2442;
 
-  /* Ice-Silver Logo Plate (SpaceX 2002 High-Contrast Surface) */
-  --ice-top: #dce5ee;
-  --ice-mid: #bfd0e0;
-  --ice-bot: #9fb3c8;
-  --ice-hi: #f2f7fc;
-  --ice-lo: #4a637c;
+  /* Machined Gunmetal Steps */
+  --metal-hi: #66707e;
+  --metal-ridge: #3b414c;
+  --metal-mid: #23272f;
+  --metal-dark: #14171c;
+  --metal-groove: #090b0e;
+  --metal-cut: #030406;
+
+  /* Ash-Silver Logo Plate */
+  --ice-top: #dce0e6;
+  --ice-mid: #bcc2cc;
+  --ice-bot: #9aa2ae;
+  --ice-hi: #f1f4f8;
+  --ice-lo: #454b56;
 
   /* Outer Dot-Matrix & Drafting Blueprint Grid */
-  --grid-dot: #31475d;
-  --grid-hairline: rgba(95, 130, 163, 0.08);
+  --grid-dot: #262c35;
+  --grid-hairline: rgba(120, 134, 152, 0.07);
+
+  /* Theme-Driven Stage, Banner, Menu & Chromatic Aberration */
+  --stage-bg: #090b0f;
+  --stage-glow-a: rgba(168, 22, 46, 0.2);
+  --stage-glow-b: rgba(46, 86, 114, 0.16);
+  --stage-grid: rgba(120, 134, 152, 0.065);
+  --banner-start: #232730;
+  --banner-mid: #171a21;
+  --banner-end: #0d0f13;
+  --menu-hi-a: rgba(58, 30, 38, 0.94);
+  --menu-hi-b: rgba(30, 34, 42, 0.9);
+  --rgb-r: rgba(255, 34, 66, 0.45);
+  --rgb-c: rgba(72, 206, 255, 0.42);
 
   /* Authentic 2001-2002 Typography Stacks */
   --font-body: Tahoma, Verdana, Geneva, "Liberation Sans", sans-serif;
@@ -38,8 +56,152 @@
   --font-display: "Barlow Condensed", "Arial Narrow", "Nimbus Sans Narrow", sans-serif;
   --font-pixel: "Silkscreen", "04b03", "Lucida Console", monospace;
 
-  /* Scaled Desktop Chassis Metrics (Comfortable at 100% Modern Zoom) */
-  --chassis-width: 1040px;
-  --telemetry-height: 32px;
-  --divider-width: 6px;
+  /* Mobile-First Layout & Ergonomic Metrics */
+  --container-home: 1020px;
+  --container-read: 820px;
+  --container-optics: 960px;
+  --container-console: 1040px;
+  --topbar-h: 54px;
+  --touch-min: 44px;
+  --space-page-x: 18px;
+}
+
+/* Memory Card Slot 02: Classic 2Advanced 2001 Steel-Blue */
+html[data-theme='steel'] {
+  --void-bg: #0e1318;
+  --chassis-base: #161f28;
+  --steel-mid: #233445;
+  --steel-bright: #385570;
+  --read-bg: #111820;
+  --read-ink: #d5dfe9;
+  --read-muted: #96acc2;
+  --bevel-hi: #5f82a3;
+  --bevel-lo: #080c10;
+  --signal-accent: #d9622b;
+  --scope-trace: #6fc3ff;
+  --scope-fault: #ff6433;
+
+  --metal-hi: #6c8aa6;
+  --metal-ridge: #45617c;
+  --metal-mid: #2b3f54;
+  --metal-dark: #18232e;
+  --metal-groove: #0b1016;
+  --metal-cut: #05080b;
+
+  --ice-top: #dce5ee;
+  --ice-mid: #bfd0e0;
+  --ice-bot: #9fb3c8;
+  --ice-hi: #f2f7fc;
+  --ice-lo: #4a637c;
+
+  --grid-dot: #31475d;
+  --grid-hairline: rgba(95, 130, 163, 0.08);
+
+  --stage-bg: #0d151e;
+  --stage-glow-a: rgba(44, 82, 118, 0.34);
+  --stage-glow-b: rgba(22, 35, 48, 0.24);
+  --stage-grid: rgba(108, 138, 166, 0.075);
+  --banner-start: #2d455e;
+  --banner-mid: #213447;
+  --banner-end: #14202c;
+  --menu-hi-a: rgba(59, 91, 120, 0.94);
+  --menu-hi-b: rgba(36, 56, 76, 0.9);
+  --rgb-r: rgba(255, 75, 75, 0.32);
+  --rgb-c: rgba(70, 210, 255, 0.34);
+}
+
+/* Memory Card Slot 03: Silent Hill Otherworld (Dark Rust & Amber Phosphor) */
+html[data-theme='rust'] {
+  --void-bg: #0b0806;
+  --chassis-base: #17120e;
+  --steel-mid: #2a1f18;
+  --steel-bright: #443124;
+  --read-bg: #110d0a;
+  --read-ink: #e5dcd2;
+  --read-muted: #ac9988;
+  --bevel-hi: #7d624d;
+  --bevel-lo: #060403;
+  --signal-accent: #d97736;
+  --scope-trace: #e8b878;
+  --scope-fault: #ff3a2d;
+
+  --metal-hi: #80644e;
+  --metal-ridge: #4d392a;
+  --metal-mid: #33251c;
+  --metal-dark: #1d1510;
+  --metal-groove: #0e0a07;
+  --metal-cut: #040302;
+
+  --ice-top: #e8dfd6;
+  --ice-mid: #cabcb0;
+  --ice-bot: #a69586;
+  --ice-hi: #f6efe8;
+  --ice-lo: #5a4636;
+
+  --grid-dot: #3a2a1f;
+  --grid-hairline: rgba(168, 120, 82, 0.08);
+
+  --stage-bg: #0d0907;
+  --stage-glow-a: rgba(172, 44, 24, 0.24);
+  --stage-glow-b: rgba(118, 78, 36, 0.2);
+  --stage-grid: rgba(168, 126, 90, 0.075);
+  --banner-start: #35251a;
+  --banner-mid: #241912;
+  --banner-end: #140e0a;
+  --menu-hi-a: rgba(78, 42, 24, 0.94);
+  --menu-hi-b: rgba(42, 28, 20, 0.9);
+  --rgb-r: rgba(255, 68, 32, 0.42);
+  --rgb-c: rgba(232, 184, 120, 0.36);
+}
+
+/* Memory Card Slot 04: Signal Loss Noir (Stark Monochrome + Blood-Red) */
+html[data-theme='noir'] {
+  --void-bg: #060606;
+  --chassis-base: #111111;
+  --steel-mid: #1e1e1e;
+  --steel-bright: #333333;
+  --read-bg: #0a0a0a;
+  --read-ink: #e2e6ea;
+  --read-muted: #9a9fa6;
+  --bevel-hi: #686868;
+  --bevel-lo: #020202;
+  --signal-accent: #ff2442;
+  --scope-trace: #cfd6de;
+  --scope-fault: #ff2442;
+
+  --metal-hi: #6d6d6d;
+  --metal-ridge: #3d3d3d;
+  --metal-mid: #262626;
+  --metal-dark: #161616;
+  --metal-groove: #080808;
+  --metal-cut: #010101;
+
+  --ice-top: #e8e8e8;
+  --ice-mid: #c6c6c6;
+  --ice-bot: #9e9e9e;
+  --ice-hi: #fafafa;
+  --ice-lo: #4d4d4d;
+
+  --grid-dot: #2c2c2c;
+  --grid-hairline: rgba(180, 180, 180, 0.06);
+
+  --stage-bg: #080808;
+  --stage-glow-a: rgba(220, 24, 52, 0.22);
+  --stage-glow-b: rgba(130, 130, 130, 0.12);
+  --stage-grid: rgba(180, 180, 180, 0.06);
+  --banner-start: #242424;
+  --banner-mid: #171717;
+  --banner-end: #0c0c0c;
+  --menu-hi-a: rgba(70, 20, 28, 0.94);
+  --menu-hi-b: rgba(34, 34, 34, 0.9);
+  --rgb-r: rgba(255, 36, 66, 0.56);
+  --rgb-c: rgba(205, 224, 242, 0.44);
+}
+
+/* GLITCH Overdrive Amplifier */
+html[data-glitch='max'] {
+  --rgb-r: rgba(255, 26, 62, 0.85);
+  --rgb-c: rgba(56, 214, 255, 0.78);
+  --stage-glow-a: rgba(220, 22, 54, 0.34);
+  --signal-accent: #ff2442;
 }

@@ -8,6 +8,7 @@ pub const MAX_RAW_UPLOAD_BYTES: usize = 5 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaSlot {
+    Portrait,
     RightWing,
     SeamThumb,
     ArticleFigure,
@@ -17,6 +18,7 @@ pub enum MediaSlot {
 impl MediaSlot {
     pub fn parse(raw: &str) -> Option<Self> {
         match raw {
+            "portrait" => Some(Self::Portrait),
             "right-wing" => Some(Self::RightWing),
             "seam-thumb" => Some(Self::SeamThumb),
             "article-figure" => Some(Self::ArticleFigure),
@@ -27,6 +29,7 @@ impl MediaSlot {
 
     pub fn as_str(&self) -> &'static str {
         match self {
+            Self::Portrait => "portrait",
             Self::RightWing => "right-wing",
             Self::SeamThumb => "seam-thumb",
             Self::ArticleFigure => "article-figure",
@@ -36,7 +39,7 @@ impl MediaSlot {
 
     fn max_bytes(&self) -> usize {
         match self {
-            Self::RightWing => 90 * 1024,
+            Self::Portrait | Self::RightWing => 90 * 1024,
             Self::SeamThumb => 22 * 1024,
             Self::ArticleFigure | Self::OpticsGallery => 45 * 1024,
         }
@@ -44,6 +47,7 @@ impl MediaSlot {
 
     fn start_quality(&self) -> f32 {
         match self {
+            Self::Portrait => 78.0,
             Self::RightWing => 76.0,
             Self::SeamThumb => 74.0,
             Self::ArticleFigure | Self::OpticsGallery => 78.0,
@@ -92,6 +96,13 @@ pub fn is_safe_webp_filename(name: &str) -> bool {
 
 fn resize_for_slot(img: DynamicImage, slot: MediaSlot) -> DynamicImage {
     match slot {
+        MediaSlot::Portrait => {
+            if img.width() > 720 || img.height() > 900 {
+                img.resize(720, 900, FilterType::Lanczos3)
+            } else {
+                img
+            }
+        }
         MediaSlot::RightWing => {
             if img.width() > 420 || img.height() > 960 {
                 img.resize(420, 960, FilterType::Lanczos3)

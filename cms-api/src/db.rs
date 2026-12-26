@@ -125,6 +125,28 @@ pub struct EntryPayload {
     pub draft: i64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GuestbookEntry {
+    pub id: String,
+    pub name: String,
+    pub message: String,
+    pub mood: String,
+    pub site_url: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct GuestbookPayload {
+    pub name: String,
+    pub message: String,
+    #[serde(default)]
+    pub mood: Option<String>,
+    #[serde(default)]
+    pub site_url: Option<String>,
+    #[serde(default)]
+    pub trap: Option<String>,
+}
+
 #[derive(Debug)]
 pub enum DbError {
     Validation(String),
@@ -213,9 +235,25 @@ impl Database {
             "
             CREATE INDEX IF NOT EXISTS idx_media_album ON media (album_id, created_at DESC);
             CREATE INDEX IF NOT EXISTS idx_media_entry ON media (entry_id, created_at DESC);
+            CREATE TABLE IF NOT EXISTS site_counters (
+                key TEXT PRIMARY KEY,
+                value INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS guestbook (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 32),
+                message TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 280),
+                mood TEXT NOT NULL DEFAULT 'SIGNAL' CHECK (length(mood) BETWEEN 1 AND 16),
+                site_url TEXT,
+                ip_hash TEXT NOT NULL DEFAULT '',
+                approved INTEGER NOT NULL DEFAULT 1 CHECK (approved IN (0, 1)),
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_guestbook_pub ON guestbook (approved, created_at DESC);
             ",
         )?;
 
+        migrate_legacy_media_slot_check(&mut conn)?;
         migrate_legacy_entries_tag_check(&mut conn)?;
 
         backfill_entry_media_links(&conn)?;
@@ -614,7 +652,7 @@ impl Database {
     ) -> Result<Option<MediaItem>, DbError> {
         if !matches!(
             payload.slot.as_str(),
-            "right-wing" | "seam-thumb" | "article-figure" | "optics-gallery"
+            "portrait" | "right-wing" | "seam-thumb" | "article-figure" | "optics-gallery"
         ) {
             return Err(DbError::Validation("invalid media slot".to_string()));
         }
@@ -817,6 +855,183 @@ impl Database {
         }
         Ok(filename)
     }
+
+    pub fn get_visits(&self) -> Result<i64, DbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+        let val: Option<i64> = conn
+            .query_row(
+                "SELECT value FROM site_counters WHERE key = 'total_visits'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(val.unwrap_or(0))
+    }
+
+    pub fn increment_visits(&self) -> Result<i64, DbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+        let val: i64 = conn.query_row(
+            "
+            INSERT INTO site_counters (key, value)
+            VALUES ('total_visits', 1)
+            ON CONFLICT(key) DO UPDATE SET value = value + 1
+            RETURNING value
+            ",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(val)
+    }
+
+    pub fn list_guestbook(
+        &self,
+        public_only: bool,
+        limit: i64,
+    ) -> Result<Vec<GuestbookEntry>, DbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+
+        let sql = if public_only {
+            "
+            SELECT id, name, message, mood, site_url, created_at
+            FROM guestbook
+            WHERE approved = 1
+            ORDER BY created_at DESC, rowid DESC
+            LIMIT ?1
+            "
+        } else {
+            "
+            SELECT id, name, message, mood, site_url, created_at
+            FROM guestbook
+            ORDER BY created_at DESC, rowid DESC
+            LIMIT ?1
+            "
+        };
+
+        let mut stmt = conn.prepare(sql)?;
+        let rows = stmt.query_map(params![limit], |row| {
+            Ok(GuestbookEntry {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                message: row.get(2)?,
+                mood: row.get(3)?,
+                site_url: row.get(4)?,
+                created_at: row.get(5)?,
+            })
+        })?;
+
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    pub fn create_guestbook_entry(
+        &self,
+        payload: &GuestbookPayload,
+        ip_hash: &str,
+    ) -> Result<GuestbookEntry, DbError> {
+        if let Some(trap) = payload.trap.as_deref() {
+            if !trap.trim().is_empty() {
+                return Err(DbError::Validation("invalid submission".to_string()));
+            }
+        }
+
+        let name = payload.name.trim().to_string();
+        let name_len = name.chars().count();
+        if name_len == 0 || name_len > 32 {
+            return Err(DbError::Validation(
+                "name must be 1..32 characters".to_string(),
+            ));
+        }
+
+        let message = payload.message.trim().to_string();
+        let msg_len = message.chars().count();
+        if msg_len == 0 || msg_len > 280 {
+            return Err(DbError::Validation(
+                "message must be 1..280 characters".to_string(),
+            ));
+        }
+
+        let mood_raw = payload
+            .mood
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("SIGNAL")
+            .to_ascii_uppercase();
+        if mood_raw.len() > 16
+            || !mood_raw
+                .bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
+        {
+            return Err(DbError::Validation(
+                "mood must be 1..16 uppercase letters, digits, or hyphens".to_string(),
+            ));
+        }
+
+        let site_url = match payload
+            .site_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(url) => {
+                if url.chars().count() > 120
+                    || (!url.starts_with("https://") && !url.starts_with("http://"))
+                {
+                    return Err(DbError::Validation(
+                        "site_url must start with http:// or https:// (<= 120 chars)".to_string(),
+                    ));
+                }
+                Some(url.to_string())
+            }
+            None => None,
+        };
+
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+
+        let id = Uuid::new_v4().to_string();
+        let now = now_iso();
+
+        conn.execute(
+            "
+            INSERT INTO guestbook (id, name, message, mood, site_url, ip_hash, approved, created_at)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7)
+            ",
+            params![id, name, message, mood_raw, site_url, ip_hash, now],
+        )?;
+
+        Ok(GuestbookEntry {
+            id,
+            name,
+            message,
+            mood: mood_raw,
+            site_url,
+            created_at: now,
+        })
+    }
+
+    pub fn delete_guestbook_entry(&self, id: &str) -> Result<bool, DbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| DbError::Internal("db lock poisoned".to_string()))?;
+        let affected = conn.execute("DELETE FROM guestbook WHERE id = ?1", params![id])?;
+        Ok(affected > 0)
+    }
 }
 
 fn now_iso() -> String {
@@ -936,6 +1151,48 @@ fn normalize_tag(raw: &str) -> Result<String, DbError> {
         ));
     }
     Ok(trimmed)
+}
+
+fn migrate_legacy_media_slot_check(conn: &mut Connection) -> Result<(), rusqlite::Error> {
+    let media_sql: String = conn.query_row(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'media'",
+        [],
+        |row| row.get(0),
+    )?;
+    if media_sql.contains("'portrait'") {
+        return Ok(());
+    }
+
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
+    let tx = conn.transaction()?;
+    tx.execute_batch(
+        "
+        CREATE TABLE media_new (
+            id TEXT PRIMARY KEY,
+            filename TEXT NOT NULL UNIQUE,
+            slot TEXT NOT NULL CHECK (slot IN ('portrait', 'right-wing', 'seam-thumb', 'article-figure', 'optics-gallery')),
+            width INTEGER NOT NULL,
+            height INTEGER NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            caption TEXT NOT NULL DEFAULT '',
+            hover_text TEXT NOT NULL DEFAULT '',
+            album_id TEXT REFERENCES albums(id) ON DELETE SET NULL,
+            entry_id TEXT REFERENCES entries(id) ON DELETE SET NULL,
+            created_at TEXT NOT NULL
+        );
+        INSERT INTO media_new (id, filename, slot, width, height, size_bytes, caption, hover_text, album_id, entry_id, created_at)
+        SELECT id, filename, slot, width, height, size_bytes, caption, hover_text, album_id, entry_id, created_at
+        FROM media;
+        DROP TABLE media;
+        ALTER TABLE media_new RENAME TO media;
+        CREATE INDEX IF NOT EXISTS idx_media_slot ON media (slot, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_media_album ON media (album_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_media_entry ON media (entry_id, created_at DESC);
+        ",
+    )?;
+    tx.commit()?;
+    conn.execute_batch("PRAGMA foreign_keys = ON;")?;
+    Ok(())
 }
 
 fn migrate_legacy_entries_tag_check(conn: &mut Connection) -> Result<(), rusqlite::Error> {

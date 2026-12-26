@@ -1,0 +1,786 @@
+/* ==========================================================================
+   RAW GRITTY PS2 × SILENT HILL × 2002 SCREAMO-COVER GLITCH BOOT (OPSI B)
+   Heavy layered collage, asymmetric crooked cards, CRT tears, zero feTurbulence
+   ========================================================================== */
+
+.ps2-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  background-color: #050406;
+  overflow: hidden;
+  transition: opacity 210ms steps(3, end), filter 210ms steps(3, end);
+}
+
+.ps2-boot.is-exiting {
+  opacity: 0;
+  filter: brightness(2) contrast(1.6) saturate(1.8);
+  pointer-events: none;
+}
+
+.ps2-boot.is-shock {
+  animation: boot-shock-shake 95ms steps(3, end) infinite;
+}
+
+.ps2-boot.is-micro-glitch {
+  animation: boot-micro-jolt 110ms steps(2, end) infinite;
+}
+
+@keyframes boot-shock-shake {
+  0% {
+    transform: translate(-7px, 2px) skewX(-2deg);
+    filter: contrast(1.45) saturate(1.4);
+  }
+  33% {
+    transform: translate(8px, -3px) skewX(2.5deg);
+    filter: contrast(1.7) brightness(1.25);
+  }
+  66% {
+    transform: translate(-5px, -2px) skewX(-1.5deg);
+    filter: contrast(1.5) brightness(0.92);
+  }
+  100% {
+    transform: translate(6px, 3px);
+    filter: contrast(1.35);
+  }
+}
+
+@keyframes boot-micro-jolt {
+  0% {
+    transform: translate(-4px, 0) skewX(-1.2deg);
+    filter: contrast(1.35) brightness(1.15);
+  }
+  50% {
+    transform: translate(4px, -1px) skewX(1.2deg);
+    filter: contrast(1.2) brightness(0.95);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+.ps2-boot__canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  image-rendering: pixelated;
+}
+
+.ps2-boot__scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  background-image:
+    url('/seed-media/noise-96.png'),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      rgba(0, 0, 0, 0.28) 1px,
+      rgba(0, 0, 0, 0.28) 2px
+    ),
+    repeating-linear-gradient(
+      to right,
+      transparent 0px,
+      transparent 167px,
+      rgba(232, 224, 212, 0.045) 167px,
+      rgba(232, 224, 212, 0.045) 168px
+    );
+  background-size: 96px 96px, 100% 100%, 100% 100%;
+}
+
+.ps2-boot__vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  box-shadow:
+    inset 0 0 130px rgba(0, 0, 0, 0.96),
+    inset 0 0 36px rgba(120, 8, 22, 0.38);
+}
+
+/* Raw Crooked Burned Photo Scraps pinned unevenly in background */
+.ps2-boot__scraps {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.ps2-boot__scrap {
+  display: none;
+  position: absolute;
+  padding: 4px 4px 6px;
+  background-color: rgba(12, 8, 9, 0.92);
+  border: 1px solid rgba(190, 44, 62, 0.45);
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.72);
+  opacity: 0.42;
+}
+
+.ps2-boot__scrap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.8) saturate(0.45) sepia(0.55) hue-rotate(-32deg) brightness(0.75);
+}
+
+.ps2-boot__scrap span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1;
+  color: rgba(232, 184, 120, 0.8);
+}
+
+.ps2-boot__scrap--a {
+  top: 12%;
+  left: 4%;
+  width: 175px;
+  height: 108px;
+  transform: rotate(-3.5deg);
+}
+
+.ps2-boot__scrap--b {
+  bottom: 13%;
+  left: 6%;
+  width: 158px;
+  height: 102px;
+  transform: rotate(2.6deg);
+}
+
+.ps2-boot__scrap--c {
+  top: 15%;
+  right: 4%;
+  width: 152px;
+  height: 196px;
+  transform: rotate(2.2deg);
+}
+
+.ps2-boot__scraps.is-flashing .ps2-boot__scrap {
+  opacity: 0.88;
+  border-color: #ff2442;
+  filter: brightness(1.45) contrast(1.4);
+}
+
+/* Razor CRT Horizontal Ignition Flash */
+.ps2-boot__crt-line {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%) scaleX(0);
+  background-color: #fff2f4;
+  box-shadow:
+    0 0 22px rgba(255, 36, 66, 0.95),
+    0 0 48px rgba(255, 255, 255, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.ps2-boot__crt-line.is-igniting {
+  animation: boot-crt-flash 340ms cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+
+@keyframes boot-crt-flash {
+  0% {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(0.05) scaleY(1);
+  }
+  32% {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1) scaleY(4);
+  }
+  68% {
+    opacity: 0.78;
+    transform: translateY(-50%) scaleX(1) scaleY(90);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scaleX(1) scaleY(200);
+  }
+}
+
+/* Silent Hill Red-Screen Shock Layer */
+.ps2-boot__redflash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 82% 76% at 50% 50%,
+    rgba(255, 24, 52, 0.42) 0%,
+    rgba(164, 14, 24, 0.62) 70%,
+    rgba(20, 2, 5, 0.9) 100%
+  );
+}
+
+.ps2-boot__redflash.is-active {
+  opacity: 1;
+  animation: boot-red-strobe 75ms steps(2, end) infinite;
+}
+
+@keyframes boot-red-strobe {
+  0% {
+    opacity: 0.96;
+  }
+  50% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Corner BIOS Telemetry & PS2 ESRB-Style Rating Stamp */
+.ps2-boot__hud {
+  position: fixed;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: rgba(226, 222, 224, 0.78);
+  pointer-events: none;
+}
+
+.ps2-boot__hud--tl {
+  top: 14px;
+  left: 14px;
+}
+
+.ps2-boot__hud--tr {
+  top: 14px;
+  right: 16px;
+  display: none;
+  color: #ff3a54;
+}
+
+.ps2-boot__hud--bl {
+  bottom: 14px;
+  left: 14px;
+  display: none;
+}
+
+.ps2-boot__esrb {
+  display: none;
+  position: fixed;
+  left: 16px;
+  bottom: 42px;
+  z-index: 6;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1.15;
+  color: #e6e2dc;
+  background-color: rgba(6, 5, 6, 0.88);
+  border: 1px solid rgba(226, 220, 212, 0.45);
+  pointer-events: none;
+}
+
+.ps2-boot__esrb-box {
+  width: 26px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #050507;
+  background-color: #ece6de;
+}
+
+.ps2-boot__led {
+  width: 7px;
+  height: 7px;
+  background-color: #ff2442;
+  box-shadow: 0 0 10px rgba(255, 36, 66, 0.9);
+  animation: led-blink 1.1s steps(2, end) infinite;
+}
+
+.ps2-boot__skip {
+  position: fixed;
+  right: 14px;
+  bottom: 12px;
+  z-index: 10;
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--read-muted);
+  background-color: rgba(12, 10, 12, 0.92);
+  border: 1px solid var(--metal-mid);
+}
+
+.ps2-boot__skip:hover {
+  color: #ffffff;
+  border-color: var(--signal-accent);
+}
+
+/* STAGE 0: MINIMALIST FLOATING POWER-ON GATE */
+.ps2-boot__gate {
+  position: relative;
+  z-index: 4;
+  width: min(92vw, 480px);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.ps2-boot__emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-2deg);
+}
+
+.ps2-boot__emblem img {
+  width: 52px;
+  height: auto;
+  display: block;
+  filter:
+    invert(1)
+    brightness(1.3)
+    drop-shadow(-3px 0 rgba(255, 24, 56, 0.75))
+    drop-shadow(3px 0 rgba(72, 206, 255, 0.65));
+}
+
+.ps2-boot__brand-mark img {
+  width: 32px;
+  height: auto;
+  display: block;
+  filter: invert(1) brightness(1.3);
+}
+
+.ps2-boot__gate-title {
+  margin: 0;
+  font-size: clamp(26px, 7vw, 42px);
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: #f6f2f0;
+  text-shadow:
+    -3px 0 rgba(255, 24, 56, 0.92),
+    3px 0 rgba(72, 206, 255, 0.8),
+    0 2px 18px rgba(0, 0, 0, 0.92);
+}
+
+.ps2-boot__gate-sub,
+.ps2-boot__brand-whisper {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  color: rgba(232, 218, 208, 0.88);
+  text-shadow:
+    0 1px 10px rgba(0, 0, 0, 0.95),
+    0 0 12px rgba(255, 28, 56, 0.55);
+}
+
+.ps2-boot__power-btn {
+  width: auto;
+  min-width: 240px;
+  margin-top: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: #fff6f7;
+  background: linear-gradient(
+    to bottom,
+    rgba(214, 24, 52, 0.94) 0%,
+    rgba(116, 10, 24, 0.98) 100%
+  );
+  border-top: 1px solid #ff7a8e;
+  border-left: 1px solid #ff7a8e;
+  border-right: 1px solid #2b0409;
+  border-bottom: 1px solid #2b0409;
+  outline: 1px solid #040406;
+  box-shadow:
+    -3px 0 rgba(255, 24, 56, 0.65),
+    3px 0 rgba(72, 206, 255, 0.52);
+}
+
+.ps2-boot__power-btn:hover {
+  background: linear-gradient(to bottom, #ff2a48 0%, #b8142c 100%);
+  transform: translateY(-1px);
+}
+
+.ps2-boot__power-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #ffffff;
+  animation: led-blink 0.9s steps(2, end) infinite;
+}
+
+.ps2-boot__silent-link {
+  min-height: var(--touch-min);
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: rgba(226, 218, 212, 0.72);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+}
+
+.ps2-boot__silent-link:hover {
+  color: #ffffff;
+}
+
+/* STAGE 1: CHAOTIC OVERLAPPING WARNINGS & GLITCH LOGO */
+.ps2-boot__sequence {
+  position: relative;
+  z-index: 4;
+  width: min(94vw, 660px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ps2-boot__warn-cluster {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ps2-boot__warn {
+  padding: 14px 18px;
+  background-color: rgba(24, 3, 7, 0.95);
+  border: 2px solid #ff2442;
+  box-shadow:
+    -5px 0 rgba(255, 24, 56, 0.85),
+    5px 0 rgba(72, 206, 255, 0.7);
+}
+
+.ps2-boot__warn--a {
+  transform: rotate(-1.6deg) translateX(-10px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ps2-boot__warn--b {
+  transform: rotate(1.8deg) translateX(26px);
+  padding: 8px 14px;
+  font-size: 12px;
+  color: #e8b878;
+  border-color: #e8b878;
+}
+
+.ps2-boot__warn--c {
+  transform: rotate(-1.1deg) translateX(-22px);
+  padding: 8px 14px;
+  font-size: 12px;
+  color: #090608;
+  background-color: #ff2442;
+  border-color: #ffffff;
+}
+
+.ps2-boot__warn-code {
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  color: #ff425c;
+}
+
+.ps2-boot__warn-msg {
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  color: #f8dfe2;
+}
+
+.ps2-boot__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: glitch-popup-in 240ms linear both;
+}
+
+.ps2-boot__brand-mark {
+  width: 58px;
+  height: 58px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ff2442;
+  background-color: rgba(12, 8, 11, 0.92);
+  transform: rotate(2deg);
+}
+
+.ps2-boot__brand-name {
+  position: relative;
+  font-size: clamp(28px, 7.5vw, 50px);
+  line-height: 1;
+  letter-spacing: 0.16em;
+  color: #ffffff;
+  text-shadow:
+    -4px 0 rgba(255, 24, 56, 0.95),
+    4px 0 rgba(72, 206, 255, 0.85),
+    0 2px 14px rgba(255, 24, 56, 0.65);
+  animation: brand-rgb-jitter 320ms steps(3, end) infinite;
+}
+
+@keyframes brand-rgb-jitter {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3px, 1px) skewX(-2deg);
+  }
+  50% {
+    transform: translate(3px, -1px) skewX(1.5deg);
+  }
+  75% {
+    transform: translate(-1px, 0);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* STAGE 2 (OPSI B): OPEN FRAMELESS MODE SELECT */
+.ps2-boot__select {
+  position: relative;
+  z-index: 4;
+  width: min(94vw, 560px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 18px 16px;
+  background-color: rgba(6, 5, 8, 0.56);
+}
+
+.ps2-boot__select-tape {
+  display: inline-block;
+  position: static;
+  align-self: flex-start;
+  margin-top: 2px;
+  margin-bottom: 4px;
+  padding: 4px 10px;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1;
+  color: #080608;
+  background-color: #e8b878;
+  transform: rotate(-1.2deg);
+}
+
+.ps2-boot__select-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ps2-boot__select-kicker {
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: var(--scope-trace);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.92);
+}
+
+.ps2-boot__select-title {
+  font-size: clamp(24px, 6vw, 36px);
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: #f4f6f8;
+  text-shadow:
+    -3px 0 rgba(255, 24, 56, 0.85),
+    3px 0 rgba(72, 206, 255, 0.72),
+    0 2px 14px rgba(0, 0, 0, 0.92);
+}
+
+.ps2-boot__doors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.ps2-boot__door {
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: linear-gradient(
+    90deg,
+    rgba(16, 12, 16, 0.82) 0%,
+    rgba(8, 7, 10, 0.58) 100%
+  );
+  border: 0;
+  border-left: 3px solid var(--scope-trace);
+  border-bottom: 1px dashed rgba(150, 160, 174, 0.25);
+}
+
+.ps2-boot__door--personal {
+  border-left-color: #ff2442;
+}
+
+.ps2-boot__door:hover {
+  background: linear-gradient(90deg, var(--menu-hi-a) 0%, var(--menu-hi-b) 100%);
+  transform: translateX(4px);
+}
+
+.ps2-boot__door-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.ps2-boot__door-num {
+  color: var(--scope-trace);
+}
+
+.ps2-boot__door--personal .ps2-boot__door-num {
+  color: #ff3a54;
+}
+
+.ps2-boot__door-tag {
+  color: var(--read-muted);
+}
+
+.ps2-boot__door-name {
+  font-size: 13px;
+  line-height: 1.3;
+  color: #f4f6f8;
+}
+
+.ps2-boot__door-desc {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--read-muted);
+}
+
+.ps2-boot__select-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--metal-mid);
+}
+
+.ps2-boot__foot-btn {
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--read-ink);
+  background: linear-gradient(
+    to bottom,
+    var(--metal-mid) 0%,
+    var(--metal-dark) 100%
+  );
+  border-top: 1px solid var(--metal-hi);
+  border-left: 1px solid var(--metal-hi);
+  border-right: 1px solid var(--metal-cut);
+  border-bottom: 1px solid var(--metal-cut);
+}
+
+.ps2-boot__foot-btn[aria-pressed='true'] {
+  background: #ff2442;
+  color: #0b0d10;
+  text-shadow: none;
+}
+
+.ps2-boot__foot-btn--title:hover {
+  background: var(--steel-bright);
+  color: #ffffff;
+}
+
+@media (min-width: 640px) {
+  .ps2-boot__hud--tr,
+  .ps2-boot__hud--bl {
+    display: inline-flex;
+  }
+
+  .ps2-boot__esrb {
+    display: inline-flex;
+  }
+
+  .ps2-boot__scrap {
+    display: block;
+  }
+
+  .ps2-boot__select {
+    padding: 26px 24px 20px;
+  }
+
+  .ps2-boot__door--work {
+    transform: translateX(-6px);
+  }
+
+  .ps2-boot__door--personal {
+    transform: translateX(6px);
+  }
+
+  .ps2-boot__door--work:hover {
+    transform: translateX(-1px);
+  }
+
+  .ps2-boot__door--personal:hover {
+    transform: translateX(10px);
+  }
+}
+
+html[data-motion='off'] .ps2-boot.is-shock,
+html[data-motion='off'] .ps2-boot.is-micro-glitch,
+html[data-motion='off'] .ps2-boot__crt-line,
+html[data-motion='off'] .ps2-boot__redflash,
+html[data-motion='off'] .ps2-boot__brand,
+html[data-motion='off'] .ps2-boot__brand-name,
+html[data-motion='off'] .ps2-boot__led,
+html[data-motion='off'] .ps2-boot__power-dot {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps2-boot.is-shock,
+  .ps2-boot.is-micro-glitch,
+  .ps2-boot__crt-line,
+  .ps2-boot__redflash,
+  .ps2-boot__brand,
+  .ps2-boot__brand-name,
+  .ps2-boot__led,
+  .ps2-boot__power-dot {
+    animation: none !important;
+  }
+}

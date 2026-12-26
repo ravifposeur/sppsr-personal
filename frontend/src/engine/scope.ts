@@ -15,9 +15,11 @@ export interface OscilloscopeOptions {
     analyser: AnalyserNode | null;
   };
   onFaultSfx: () => void;
+  initiallyActive?: boolean;
 }
 
 export interface Oscilloscope {
+  setActive: (active: boolean) => void;
   triggerFault: () => void;
   triggerPaddleSpike: () => void;
   destroy: () => void;
@@ -49,6 +51,7 @@ export function createOscilloscope(opts: OscilloscopeOptions): Oscilloscope {
   let impulseUntil = 0;
   let glitchTimer: number | null = null;
   let lastStatusText = '';
+  let active = Boolean(opts.initiallyActive);
   let destroyed = false;
 
   const setStatus = (next: string): void => {
@@ -203,30 +206,39 @@ export function createOscilloscope(opts: OscilloscopeOptions): Oscilloscope {
     rafId = window.requestAnimationFrame(drawFrame);
   };
 
-  const handleVisibility = (): void => {
+  const syncLoop = (): void => {
     if (destroyed) return;
-    if (document.hidden) {
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
+    if (active && !document.hidden) {
+      if (!rafId) {
+        lastFrameTs = performance.now();
+        void pollHealth();
+        rafId = window.requestAnimationFrame(drawFrame);
       }
-    } else if (!rafId) {
-      lastFrameTs = performance.now();
-      rafId = window.requestAnimationFrame(drawFrame);
+    } else if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
     }
   };
 
+  const handleVisibility = (): void => {
+    syncLoop();
+  };
+
   document.addEventListener('visibilitychange', handleVisibility);
-  void pollHealth();
-  if (!document.hidden) {
-    rafId = window.requestAnimationFrame(drawFrame);
+  if (active) {
+    syncLoop();
   }
 
   return {
+    setActive: (nextActive: boolean) => {
+      active = nextActive;
+      syncLoop();
+    },
     triggerFault,
     triggerPaddleSpike,
     destroy: () => {
       destroyed = true;
+      active = false;
       if (rafId) window.cancelAnimationFrame(rafId);
       if (glitchTimer !== null) window.clearTimeout(glitchTimer);
       document.removeEventListener('visibilitychange', handleVisibility);

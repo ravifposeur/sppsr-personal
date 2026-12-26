@@ -1,6 +1,6 @@
 // Offscreen-cached Bayer 4x4 ordered dithering engine for <RetroImage>
-// Supports instant 60fps retro filter cycling (STEEL / ICE / AMBER / MONO)
-// with tactical 2001-2002 viewfinder HUD overlay (+ crosshairs & directional arrows).
+// Supports instant 60fps retro filter cycling (GLITCH / STEEL / ICE / AMBER / MONO)
+// with CRT scanlines and optional hover coords.
 
 import { openOpticLightbox } from './lightbox';
 
@@ -11,9 +11,10 @@ const BAYER4: readonly (readonly number[])[] = [
   [15, 7, 13, 5],
 ];
 
-export type OpticsFilter = 'steel' | 'ice' | 'amber' | 'mono';
+export type OpticsFilter = 'glitch' | 'steel' | 'ice' | 'amber' | 'mono';
 
 export const OPTICS_FILTERS: readonly OpticsFilter[] = [
+  'glitch',
   'steel',
   'ice',
   'amber',
@@ -46,7 +47,7 @@ interface RegisteredRetro {
 const bayerCache = new Map<string, HTMLCanvasElement>();
 const imagePromiseCache = new Map<string, Promise<HTMLImageElement>>();
 const mountedInstances = new Set<RegisteredRetro>();
-let activeGlobalFilter: OpticsFilter = 'steel';
+let activeGlobalFilter: OpticsFilter = 'glitch';
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   const existing = imagePromiseCache.get(src);
@@ -103,12 +104,27 @@ function renderBayerToOffscreen(
 
   const frame = ctx.getImageData(0, 0, pw, ph);
   const data = frame.data;
-  const contrast = filter === 'mono' ? 1.24 : 1.14;
-  const ditherAmp = filter === 'mono' ? 54 : 46;
-  const quantStep = filter === 'mono' ? 48 : 42;
+  const srcData = filter === 'glitch' ? new Uint8ClampedArray(data) : null;
+  const contrast =
+    filter === 'glitch' ? 1.38 : filter === 'mono' ? 1.24 : 1.14;
+  const ditherAmp =
+    filter === 'glitch' ? 58 : filter === 'mono' ? 54 : 46;
+  const quantStep =
+    filter === 'glitch' ? 48 : filter === 'mono' ? 48 : 42;
+
+  const band1 = Math.floor(ph * 0.22);
+  const band2 = Math.floor(ph * 0.58);
+  const band3 = Math.floor(ph * 0.81);
 
   for (let y = 0; y < ph; y++) {
     const row = BAYER4[y & 3];
+    let tearShift = 0;
+    if (filter === 'glitch') {
+      if (y >= band1 && y < band1 + 4) tearShift = 4;
+      else if (y >= band2 && y < band2 + 3) tearShift = -5;
+      else if (y >= band3 && y < band3 + 3) tearShift = 3;
+    }
+
     for (let x = 0; x < pw; x++) {
       const idx = (y * pw + x) * 4;
       const r0 = data[idx];
@@ -116,6 +132,51 @@ function renderBayerToOffscreen(
       const b0 = data[idx + 2];
 
       const thresh = (row[x & 3] / 16 - 0.5) * ditherAmp;
+
+      if (filter === 'glitch' && srcData) {
+        const sxR = Math.min(pw - 1, Math.max(0, x + 2 + tearShift));
+        const sxG = Math.min(pw - 1, Math.max(0, x + tearShift));
+        const sxB = Math.min(pw - 1, Math.max(0, x - 2 + tearShift));
+
+        const rSrc = srcData[(y * pw + sxR) * 4];
+        const gSrc = srcData[(y * pw + sxG) * 4 + 1];
+        const bSrc = srcData[(y * pw + sxB) * 4 + 2];
+
+        const rq = clampByte(
+          Math.round(((rSrc - 122) * contrast + 114 + thresh) / quantStep) *
+            quantStep,
+        );
+        const gq = clampByte(
+          Math.round(((gSrc - 122) * contrast + 114 + thresh) / quantStep) *
+            quantStep,
+        );
+        const bq = clampByte(
+          Math.round(((bSrc - 122) * contrast + 114 + thresh) / quantStep) *
+            quantStep,
+        );
+
+        const lumG = 0.299 * rSrc + 0.587 * gSrc + 0.114 * bSrc;
+        const isTearBand = tearShift !== 0;
+
+        if (isTearBand && lumG > 110) {
+          // Sharp crimson / cyan tear highlight band
+          data[idx] = clampByte(Math.max(rq, tearShift > 0 ? 215 : 42));
+          data[idx + 1] = clampByte(gq * 0.45 + (tearShift < 0 ? 110 : 14));
+          data[idx + 2] = clampByte(Math.max(bq * 0.85, tearShift < 0 ? 215 : 46));
+        } else if (lumG < 48) {
+          // Crushed dark midnight void shadows
+          data[idx] = clampByte(rq * 0.28);
+          data[idx + 1] = clampByte(gq * 0.34);
+          data[idx + 2] = clampByte(bq * 0.42);
+        } else {
+          // Glitchcore RGB-split dithered cyan/green/magenta midtones
+          const crimsonBoost = rq > 180 && gq < 90 ? 1.28 : 0.92;
+          data[idx] = clampByte(rq * crimsonBoost);
+          data[idx + 1] = clampByte(gq * 0.95);
+          data[idx + 2] = clampByte(bq * 1.12);
+        }
+        continue;
+      }
 
       // Dithered original RGB
       const rc = clampByte(
@@ -246,40 +307,13 @@ export function createRetroImage(options: RetroImageOptions): HTMLElement {
   scanlines.className = 'retro-img__scanlines';
   scanlines.setAttribute('aria-hidden', 'true');
 
-  // 2001-2002 Tactical HUD Viewfinder Overlay (+ crosshairs, corner brackets & directional arrows)
+  // Clean atmospheric overlay: zero arrows/reticles/brackets, optional hover coords only
   const hud = document.createElement('div');
   hud.className = 'retro-hud';
   hud.setAttribute('aria-hidden', 'true');
-  hud.innerHTML = `
-    <span class="retro-hud__plus retro-hud__plus--tl">+</span>
-    <span class="retro-hud__plus retro-hud__plus--tr">+</span>
-    <span class="retro-hud__plus retro-hud__plus--bl">+</span>
-    <span class="retro-hud__plus retro-hud__plus--br">+</span>
-
-    <span class="retro-hud__bracket retro-hud__bracket--tl"></span>
-    <span class="retro-hud__bracket retro-hud__bracket--tr"></span>
-    <span class="retro-hud__bracket retro-hud__bracket--bl"></span>
-    <span class="retro-hud__bracket retro-hud__bracket--br"></span>
-
-    <svg class="retro-hud__arrows" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <!-- Top-right inward diagonal pointer (2Advanced vector motif) -->
-      <path d="M90 10 L78 22 M78 14 L78 22 L86 22" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke" />
-      <!-- Bottom-left outward diagonal pointer -->
-      <path d="M10 90 L22 78 M14 78 L22 78 L22 86" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke" />
-    </svg>
-
-    <div class="retro-hud__center">
-      <span class="retro-hud__arrow-h">»</span>
-      <span class="retro-hud__reticle">+</span>
-      <span class="retro-hud__arrow-h">«</span>
-    </div>
-
-    ${
-      coords
-        ? `<span class="retro-hud__coords hud-pixel">${coords}</span>`
-        : ''
-    }
-  `;
+  if (coords) {
+    hud.innerHTML = `<span class="retro-hud__coords hud-pixel">${coords}</span>`;
+  }
 
   wrapper.append(fallbackImg, canvas, scanlines, hud);
 

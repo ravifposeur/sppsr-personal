@@ -1,29 +1,34 @@
 import {
   DEFAULT_ENTRY_TAGS,
+  GUESTBOOK_MOODS,
   SEED_ENTRIES,
+  SEED_GUESTBOOK,
   SEED_OPTICS,
   type AlbumItem,
   type Entry,
   type EntryBucket,
   type EntryTag,
+  type GuestbookItem,
   type OpticItem,
   type RevisionSummary,
   type UpdateItem,
 } from './seed-data';
 
-export { DEFAULT_ENTRY_TAGS };
+export { DEFAULT_ENTRY_TAGS, GUESTBOOK_MOODS };
 
 export type {
   AlbumItem,
   Entry,
   EntryBucket,
   EntryTag,
+  GuestbookItem,
   OpticItem,
   RevisionSummary,
   UpdateItem,
 };
 
 export type MediaSlotValue =
+  | 'portrait'
   | 'right-wing'
   | 'seam-thumb'
   | 'article-figure'
@@ -314,14 +319,15 @@ export async function fetchOptics(): Promise<OpticItem[]> {
       markLive();
       const liveItems = data.map(normalizeOptic);
 
-      // Preserve chassis structural photography if DB has no media in those slots yet
+      // Preserve Home portraits & OPTICS highlight strip if DB has no uploads in those slots yet
+      const hasPortrait = liveItems.some((item) => item.slot === 'portrait');
       const hasRightWing = liveItems.some((item) => item.slot === 'right-wing');
       const seamCount = liveItems.filter((item) => item.slot === 'seam-thumb').length;
 
       const supplemented = [...liveItems];
-      if (!hasRightWing) {
-        const seedWing = SEED_OPTICS.find((item) => item.slot === 'right-wing');
-        if (seedWing) supplemented.push(seedWing);
+      if (!hasPortrait && !hasRightWing) {
+        const seedPortraits = SEED_OPTICS.filter((item) => item.slot === 'portrait');
+        supplemented.push(...seedPortraits);
       }
       if (seamCount < 3) {
         const seedThumbs = SEED_OPTICS.filter((item) => item.slot === 'seam-thumb');
@@ -351,6 +357,94 @@ export async function fetchAlbums(): Promise<AlbumItem[]> {
     markOffline();
     return [];
   }
+}
+
+export async function fetchVisits(): Promise<number | null> {
+  try {
+    const { status, data } = await fetchJson<{ visits?: number }>(
+      '/api/visits',
+      { cache: 'no-store' },
+      2500,
+    );
+    if (status === 200 && typeof data?.visits === 'number') {
+      markLive();
+      return data.visits;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function recordVisitHit(): Promise<number | null> {
+  try {
+    const { status, data } = await fetchJson<{ visits?: number }>(
+      '/api/visits/hit',
+      { method: 'POST', cache: 'no-store' },
+      2500,
+    );
+    if (status === 200 && typeof data?.visits === 'number') {
+      markLive();
+      return data.visits;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeGuestbookItem(raw: Record<string, unknown>): GuestbookItem {
+  return {
+    id: String(raw.id ?? ''),
+    name: String(raw.name ?? ''),
+    message: String(raw.message ?? ''),
+    mood: String(raw.mood ?? 'SIGNAL').toUpperCase(),
+    site_url:
+      typeof raw.site_url === 'string' && raw.site_url.length > 0
+        ? raw.site_url
+        : null,
+    created_at: String(raw.created_at ?? ''),
+  };
+}
+
+export async function fetchGuestbook(limit = 50): Promise<GuestbookItem[]> {
+  try {
+    const { status, data } = await fetchJson<Array<Record<string, unknown>>>(
+      `/api/guestbook?limit=${encodeURIComponent(String(limit))}`,
+      { cache: 'no-store' },
+    );
+    if (status === 200 && Array.isArray(data)) {
+      markLive();
+      return data.map(normalizeGuestbookItem);
+    }
+    throw new Error(`HTTP ${status}`);
+  } catch {
+    markOffline();
+    return SEED_GUESTBOOK.slice();
+  }
+}
+
+export async function postGuestbookEntry(input: {
+  name: string;
+  message: string;
+  mood: string;
+  site_url?: string;
+  trap?: string;
+}): Promise<GuestbookItem> {
+  const { status, data } = await fetchJson<Record<string, unknown>>(
+    '/api/guestbook',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+    5000,
+  );
+  if (status !== 201) {
+    throw new Error(String(data?.error ?? `Transmission failed (${status})`));
+  }
+  markLive();
+  return normalizeGuestbookItem(data);
 }
 
 // ============================================================================
@@ -603,5 +697,33 @@ export async function adminDeleteAlbum(id: string): Promise<void> {
   if (status === 401) throw new Error('SESSION EXPIRED');
   if (status !== 200) {
     throw new Error(data?.error ?? `Failed to delete album (${status})`);
+  }
+}
+
+export async function adminListGuestbook(): Promise<GuestbookItem[]> {
+  const { status, data } = await fetchJson<
+    Array<Record<string, unknown>> | { error?: string }
+  >('/api/admin/guestbook', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  if (status === 401) throw new Error('SESSION EXPIRED');
+  if (status !== 200 || !Array.isArray(data)) {
+    throw new Error(`Failed to load guestbook (${status})`);
+  }
+  return data.map(normalizeGuestbookItem);
+}
+
+export async function adminDeleteGuestbook(id: string): Promise<void> {
+  const { status, data } = await fetchJson<{ error?: string }>(
+    `/api/admin/guestbook/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    },
+  );
+  if (status === 401) throw new Error('SESSION EXPIRED');
+  if (status !== 200) {
+    throw new Error(data?.error ?? `Failed to delete entry (${status})`);
   }
 }

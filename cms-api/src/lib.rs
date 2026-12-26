@@ -2,10 +2,11 @@ pub mod auth;
 pub mod db;
 pub mod media;
 
+use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::time::Instant;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use axum::extract::{
     ConnectInfo, DefaultBodyLimit, FromRequestParts, Multipart, Path as AxumPath, Query,
@@ -26,7 +27,9 @@ use crate::auth::{
     build_session_cookie, clear_session_cookie, extract_session_token, sign_session,
     verify_password, verify_session, LoginRateLimiter, SESSION_TTL_SECS,
 };
-use crate::db::{AlbumPayload, Database, DbError, EntryPayload, MediaUpdatePayload};
+use crate::db::{
+    AlbumPayload, Database, DbError, EntryPayload, GuestbookPayload, MediaUpdatePayload,
+};
 use crate::media::{
     is_safe_webp_filename, process_and_store_webp, MediaError, MediaSlot, MAX_RAW_UPLOAD_BYTES,
 };
@@ -49,6 +52,8 @@ pub struct AppState {
     pub site_url: String,
     pub started_at: Instant,
     pub limiter: LoginRateLimiter,
+    pub guestbook_limiter: LoginRateLimiter,
+    pub visit_cooldown: Mutex<HashMap<String, Instant>>,
 }
 
 pub type SharedState = Arc<AppState>;
@@ -76,6 +81,8 @@ pub fn build_app(config: AppConfig) -> Result<(Router, SharedState), String> {
         site_url,
         started_at: Instant::now(),
         limiter: LoginRateLimiter::new(5, 60),
+        guestbook_limiter: LoginRateLimiter::new(3, 600),
+        visit_cooldown: Mutex::new(HashMap::new()),
     });
 
     let cors = build_cors_layer(&config.cors_origins);
@@ -88,6 +95,9 @@ pub fn build_app(config: AppConfig) -> Result<(Router, SharedState), String> {
         .route("/api/updates", get(list_updates))
         .route("/api/optics", get(list_optics))
         .route("/api/albums", get(list_albums))
+        .route("/api/visits", get(get_visits))
+        .route("/api/visits/hit", post(hit_visits))
+        .route("/api/guestbook", get(list_guestbook).post(post_guestbook))
         .route("/uploads/{filename}", get(serve_upload))
         .route("/api/auth/login", post(login))
         .route("/api/auth/logout", post(logout))
@@ -119,6 +129,11 @@ pub fn build_app(config: AppConfig) -> Result<(Router, SharedState), String> {
         .route(
             "/api/admin/albums/{id}",
             axum::routing::put(admin_update_album).delete(admin_delete_album),
+        )
+        .route("/api/admin/guestbook", get(admin_list_guestbook))
+        .route(
+            "/api/admin/guestbook/{id}",
+            axum::routing::delete(admin_delete_guestbook),
         )
         .layer(middleware::from_fn(security_headers))
         .layer(cors)
@@ -325,6 +340,7 @@ async fn sitemap_xml(State(state): State<SharedState>) -> Result<Response, ApiEr
         ("/writing", "weekly", "0.9"),
         ("/optics", "weekly", "0.8"),
         ("/about", "monthly", "0.8"),
+        ("/guestbook", "weekly", "0.8"),
     ] {
         let loc = xml_escape(&format!("{base}{path}"));
         xml.push_str(&format!(
@@ -436,6 +452,100 @@ async fn list_optics(State(state): State<SharedState>) -> Result<Response, ApiEr
 async fn list_albums(State(state): State<SharedState>) -> Result<Response, ApiError> {
     let items = state.db.list_albums(true)?;
     Ok((StatusCode::OK, Json(items)).into_response())
+}
+
+async fn get_visits(State(state): State<SharedState>) -> Result<Response, ApiError> {
+    let visits = state.db.get_visits()?;
+    Ok((StatusCode::OK, Json(json!({ "visits": visits }))).into_response())
+}
+
+async fn hit_visits(
+    State(state): State<SharedState>,
+    headers: HeaderMap,
+    connect_info: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
+) -> Result<Response, ApiError> {
+    let client_ip = extract_client_ip(&headers, connect_info.as_ref().map(|c| &c.0));
+    let cooldown = Duration::from_secs(600);
+    let should_increment = {
+        let now = Instant::now();
+        let mut map = state
+            .visit_cooldown
+            .lock()
+            .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "cooldown lock error"))?;
+        if map.len() > 4096 {
+            map.retain(|_, ts| now.duration_since(*ts) <= cooldown);
+        }
+        match map.get(&client_ip) {
+            Some(prev) if now.duration_since(*prev) <= cooldown => false,
+            _ => {
+                map.insert(client_ip, now);
+                true
+            }
+        }
+    };
+
+    let visits = if should_increment {
+        state.db.increment_visits()?
+    } else {
+        state.db.get_visits()?
+    };
+
+    Ok((StatusCode::OK, Json(json!({ "visits": visits }))).into_response())
+}
+
+async fn list_guestbook(
+    State(state): State<SharedState>,
+    Query(query): Query<UpdatesQuery>,
+) -> Result<Response, ApiError> {
+    let limit = query.limit.unwrap_or(50).clamp(1, 100);
+    let items = state.db.list_guestbook(true, limit)?;
+    Ok((StatusCode::OK, Json(items)).into_response())
+}
+
+async fn post_guestbook(
+    State(state): State<SharedState>,
+    headers: HeaderMap,
+    connect_info: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
+    Json(payload): Json<GuestbookPayload>,
+) -> Result<Response, ApiError> {
+    let client_ip = extract_client_ip(&headers, connect_info.as_ref().map(|c| &c.0));
+    if !state.guestbook_limiter.check_allowed(&client_ip) {
+        return Err(ApiError {
+            status: StatusCode::TOO_MANY_REQUESTS,
+            message: "rate limit reached; try again in 10 minutes".to_string(),
+            retry_after: Some("600"),
+        });
+    }
+
+    let mut hasher = Sha256::new();
+    hasher.update(&state.session_secret);
+    hasher.update(client_ip.as_bytes());
+    let ip_hash = hex::encode(&hasher.finalize()[..12]);
+
+    let created = state.db.create_guestbook_entry(&payload, &ip_hash)?;
+    state.guestbook_limiter.record_failure(&client_ip);
+
+    Ok((StatusCode::CREATED, Json(created)).into_response())
+}
+
+async fn admin_list_guestbook(
+    _auth: AdminAuth,
+    State(state): State<SharedState>,
+) -> Result<Response, ApiError> {
+    let items = state.db.list_guestbook(false, 200)?;
+    Ok((StatusCode::OK, Json(items)).into_response())
+}
+
+async fn admin_delete_guestbook(
+    _auth: AdminAuth,
+    State(state): State<SharedState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Response, ApiError> {
+    if state.db.delete_guestbook_entry(&id)? {
+        Ok((StatusCode::OK, Json(json!({ "deleted": true }))).into_response())
+    } else {
+        Err(ApiError::new(StatusCode::NOT_FOUND, "guestbook entry not found"))
+    }
 }
 
 async fn serve_upload(

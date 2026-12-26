@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for cms-api (single-binary Rust + SQLite WAL + WebP)
-FROM rust:1.85-bookworm AS api-builder
+FROM rust:1.96-bookworm AS api-builder
 
 WORKDIR /build
 ENV CARGO_BUILD_JOBS=1

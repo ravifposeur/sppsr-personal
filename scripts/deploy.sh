@@ -87,8 +87,11 @@ else
   echo "[2/5] Skipping pre-deploy backup (ravif-cms-api status: ${API_STATUS:-not created})."
 fi
 
-echo "[3/5] Building and starting hardened containers..."
-docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --build --remove-orphans
+echo "[3/5] Building images sequentially (prevents VPS RAM/CPU thrashing)..."
+docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" build web
+docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" build cms-api
+echo "[3/5] Starting hardened containers..."
+docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --remove-orphans
 
 echo "[4/5] Waiting for loopback healthcheck on http://127.0.0.1:${APP_PORT}/api/health ..."
 HEALTH_OK=0
